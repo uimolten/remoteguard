@@ -534,3 +534,46 @@ print(json)
 return json
 `;
 }
+
+/**
+ * Read-only Luau that lists every script in the place (path, class, size, how deep it sits inside a Model),
+ * optionally with source, in pages. Feed the JSON to scan_backdoors / scan_exposure / audit_datastore.
+ */
+export function inventoryScript(o: { include_source: boolean; offset: number; limit: number; max_source_chars: number }): string {
+  return `-- RemoteGuard SCRIPT INVENTORY. Read-only. Run with execute_luau (edit mode is fine).
+assert(game:GetService("RunService"):IsStudio(), "RemoteGuard: refusing to run outside Roblox Studio")
+local HttpService = game:GetService("HttpService")
+local INCLUDE_SOURCE, OFFSET, LIMIT, MAX_CHARS = ${o.include_source}, ${o.offset}, ${o.limit}, ${o.max_source_chars}
+local SERVICES = { "Workspace", "ReplicatedStorage", "ReplicatedFirst", "ServerScriptService", "ServerStorage", "StarterGui", "StarterPack", "StarterPlayer", "Lighting", "SoundService", "Teams", "Chat", "TextChatService" }
+local all = {}
+for _, name in SERVICES do
+	local okSvc, svc = pcall(function() return game:GetService(name) end)
+	if okSvc and svc then
+		for _, d in svc:GetDescendants() do
+			local ok, isScript = pcall(function() return d:IsA("LuaSourceContainer") end)
+			if ok and isScript then table.insert(all, d) end
+		end
+	end
+end
+table.sort(all, function(a, b) return a:GetFullName() < b:GetFullName() end)
+local out = {}
+for i = OFFSET + 1, math.min(#all, OFFSET + LIMIT) do
+	local d = all[i]
+	local depth, models, node = 0, 0, d.Parent
+	while node and node ~= game do
+		depth += 1
+		if node:IsA("Model") or node:IsA("Tool") or node:IsA("Accessory") then models += 1 end
+		node = node.Parent
+	end
+	local okSrc, src = pcall(function() return (d :: any).Source end)
+	src = (okSrc and typeof(src) == "string") and src or ""
+	local okRc, rc = pcall(function() return (d :: any).RunContext and (d :: any).RunContext.Name end)
+	local entry = { path = d:GetFullName(), class = d.ClassName, run_context = okRc and rc or nil, depth = depth, inside_models = models, chars = #src, enabled = not (d :: any).Disabled }
+	if INCLUDE_SOURCE then entry.source = string.sub(src, 1, MAX_CHARS) end
+	table.insert(out, entry)
+end
+local json = HttpService:JSONEncode({ total = #all, offset = OFFSET, count = #out, scripts = out })
+print(json)
+return json
+`;
+}

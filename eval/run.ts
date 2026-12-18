@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FP_THRESHOLD, runStaticEval, type SetMetrics } from "./metrics.js";
+import { runScannerEval, scannerMarkdown } from "./scanners.js";
 
 const m = runStaticEval();
 const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
@@ -31,3 +32,7 @@ for (const r of m.results) {
 const md = lines.join("\n") + "\n";
 writeFileSync(join(dirname(fileURLToPath(import.meta.url)), "RESULTS.md"), md);
 console.log(md);
+
+const scanners = scannerMarkdown(runScannerEval());
+writeFileSync(join(dirname(fileURLToPath(import.meta.url)), "SCANNER_RESULTS.md"), scanners);
+console.log(scanners);

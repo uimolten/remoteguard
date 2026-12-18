@@ -20,7 +20,28 @@ export type RuleId =
   | "MISSING_AFFORDABILITY_CHECK"
   | "UNBOUNDED_STRING"
   | "UNBOUNDED_TABLE"
-  | "CODE_EXECUTION";
+  | "CODE_EXECUTION"
+  | "CLIENT_DATASTORE_WRITE"
+  | "RECEIPT_NO_PRODUCT_CHECK"
+  | "RECEIPT_PLAYER_NOT_VERIFIED"
+  | "RECEIPT_GRANTED_BEFORE_SAVE"
+  | "RECEIPT_NO_PURCHASE_ID_CHECK"
+  | "MISSING_DISTANCE_CHECK"
+  | "INTERACTION_NO_DISTANCE_CHECK"
+  | "BACKDOOR_REQUIRE_ASSET_ID"
+  | "BACKDOOR_LOADSTRING"
+  | "BACKDOOR_FENV"
+  | "BACKDOOR_INSERT_ASSET"
+  | "BACKDOOR_OBFUSCATED"
+  | "BACKDOOR_HIDDEN_SCRIPT"
+  | "EXPOSED_WEBHOOK"
+  | "EXPOSED_SECRET"
+  | "EXPOSED_ADMIN_LIST"
+  | "SERVER_LOGIC_CLIENT_VISIBLE"
+  | "DS_NO_PCALL"
+  | "DS_SETASYNC_PLAYER_DATA"
+  | "DS_NO_BINDTOCLOSE"
+  | "DS_NO_SESSION_LOCK";
 
 export interface Finding {
   rule: RuleId | string;
@@ -28,15 +49,21 @@ export interface Finding {
   title: string;
   detail: string;
   remote?: string;
+  /** Source file, set by the folder scanner. */
+  file?: string;
   param?: string;
   line?: number;
   evidence?: string;
   fix?: string;
+  /** Plain-language consequence, for people who are not security experts. */
+  impact?: string;
   source?: "static" | "dynamic";
   attack?: {
     id: string;
     description: string;
     client_luau?: string;
+    /** True when the attack was generated for a static finding and has not been run yet. */
+    untested?: boolean;
   };
 }
 

@@ -1,0 +1,7 @@
+{
+  "name": "shop-demo",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": { "$className": "ServerScriptService", "Server": { "$path": "src/server" } }
+  }
+}

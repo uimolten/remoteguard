@@ -38,7 +38,8 @@ export function writeReport(findings: Finding[], opts: ReportOptions = {}): stri
   out.push(`# ${opts.title ?? "Roblox remote security report"}`, "");
   if (opts.place) out.push(`**Place:** ${opts.place}  `);
   out.push(`**Remotes:** ${remotes.length ? remotes.map((r) => `\`${r}\``).join(", ") : "none"}  `);
-  out.push(`**Generated:** ${new Date().toISOString().slice(0, 10)} by RemoteGuard (static analysis + Studio playtest attacks)`, "");
+  const sources = new Set(list.map((f) => f.source ?? "static"));
+  out.push(`**Generated:** ${new Date().toISOString().slice(0, 10)} by RemoteGuard (${sources.has("dynamic") ? "static analysis + Studio playtest attacks" : "static analysis"})`, "");
   if (opts.notes) out.push(opts.notes, "");
 
   out.push("## Summary", "", "| Severity | Count |", "|---|---|");
@@ -58,16 +59,20 @@ export function writeReport(findings: Finding[], opts: ReportOptions = {}): stri
 
   list.forEach((f, i) => {
     out.push(`## ${i + 1}. ${BADGE[f.severity]}: ${f.title}`, "");
-    const meta = [`**Rule:** \`${f.rule}\``, `**Remote:** \`${f.remote ?? "-"}\``];
+    const meta = [`**Rule:** \`${f.rule}\``, `**${/^[A-Z][\w]*\.|\//.test(f.remote ?? "") ? "Script" : "Remote"}:** \`${f.remote ?? "-"}\``];
+    if (f.file && f.file !== f.remote) meta.push(`**File:** \`${f.file}\``);
     if (f.param) meta.push(`**Argument:** \`${f.param}\``);
     if (f.line) meta.push(`**Line:** ${f.line}`);
     meta.push(`**Found by:** ${f.source === "dynamic" ? "playtest attack" : "static analysis"}`);
     if (f.occurrences > 1) meta.push(`**Occurrences:** ${f.occurrences}`);
     out.push(meta.join(" · "), "");
-    out.push(f.detail, "");
+    if (f.impact) out.push(`**What could happen:** ${f.impact}`, "");
+    if (f.detail) out.push(f.detail, "");
     if (f.evidence) out.push("**Evidence**", "", "```" + (f.source === "dynamic" ? "" : "lua"), f.evidence, "```", "");
     if (f.attack) {
-      out.push(`**Attack** \`${f.attack.id}\`: ${f.attack.description}`, "");
+      out.push(f.attack.untested
+        ? `**Attack to confirm it in a Studio playtest** (not run yet) \`${f.attack.id}\`: ${f.attack.description}`
+        : `**Attack** \`${f.attack.id}\`: ${f.attack.description}`, "");
       if (f.attack.client_luau) out.push("```lua", f.attack.client_luau, "```", "");
     }
     if (f.fix) out.push(`**Suggested fix:** ${f.fix}`, "");

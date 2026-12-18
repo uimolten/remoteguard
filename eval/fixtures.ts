@@ -8,7 +8,7 @@ export interface Fixture {
   /** "tuning" fixtures were used while writing the rules; "holdout" ones were written afterwards and never tuned on. */
   set: "tuning" | "holdout";
   remote: string;
-  kind: "Event" | "Function";
+  kind: "Event" | "Function" | "Receipt";
   expect: string[];
   baseline: string;
   code: string;
@@ -34,7 +34,7 @@ export function loadFixtures(): Fixture[] {
         group,
         set,
         remote: tag("remote") ?? file,
-        kind: tag("kind") === "Function" ? "Function" : "Event",
+        kind: tag("kind") === "Function" ? "Function" : tag("kind") === "Receipt" ? "Receipt" : "Event",
         expect: (tag("expect") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
         baseline: tag("baseline") ?? "",
         code,
