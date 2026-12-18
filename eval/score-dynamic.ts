@@ -162,7 +162,7 @@ function main() {
     row("Held-out", r.holdout),
     row("All", r.all),
     "",
-    "The run was recorded before the project was renamed from rbx-remote-audit to RemoteGuard, so the raw `results.json` still shows the old decoy name `__AuditVictim` (now `__RemoteGuardVictim`). Attacks, ids and scoring are unchanged.",
+    "The run was recorded before the project was renamed from rbx-remote-audit to RemoteGuard, so the raw `results.json` (and `dynamic-findings.json`, derived from it) still show the old decoy name `__AuditVictim` (now `__RemoteGuardVictim`). Attacks, ids and scoring are unchanged.",
     "",
     r.missing.length ? `Missing records: ${r.missing.length} (${r.missing.slice(0, 10).join(", ")})` : "Every planned attack was recorded by the server probe.",
     "",

@@ -37,8 +37,8 @@ describe("generate_attacks", () => {
     expect(burst).toMatchObject({ category: "spam_burst", count: 40, expect: "bounded" });
   });
 
-  it("emits guarded, balanced Luau for client, server and collect", () => {
-    for (const s of [g.client_attack_luau, g.server_probe_luau]) {
+  it("emits guarded, balanced Luau for client, server, collect and cleanup", () => {
+    for (const s of [g.client_attack_luau, g.server_probe_luau, g.collect_luau, g.cleanup_luau]) {
       expect(s).toContain("RunService:IsStudio()");
       expect(s).toContain("RunService:IsRunning()");
       expect(balanced(s)).toBe(true);

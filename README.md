@@ -12,8 +12,8 @@ This server never talks to Studio itself. It only analyses code and generates Lu
 ## Safety
 
 - **Only test games you own**, and only in **Studio playtests**. Never point this at live servers or the live Roblox client. Automating the Roblox client or joining live servers breaks the Roblox Terms of Use.
-- Every generated script refuses to run unless `RunService:IsStudio()` and `RunService:IsRunning()` are true.
-- The tools are read-only: they analyse text and return Luau. Everything the probe creates (a decoy "other player", a marker remote, a results value) lives only in the playtest DataModel and is gone when the playtest stops. Nothing is written to your place.
+- The probe, attack, collect and cleanup scripts refuse to run unless `RunService:IsStudio()` and `RunService:IsRunning()` are true. `discovery_luau` is read-only, refuses to run outside Studio, and also works in Edit mode.
+- The tools are read-only: they analyse text and return Luau. Everything the probe creates (a decoy "other player", a marker remote, a results value, a stop signal) lives only in the playtest DataModel and is gone when the playtest stops. Nothing is written to your place.
 - Some attacks (`1e15`, `math.huge`) can freeze a playtest when a game loops on a client-supplied count. That freeze is the finding, but save your work first.
 - If Studio MCP calls get flaky after a Studio or Assistant plugin update, restart Studio.
 
@@ -47,10 +47,10 @@ You also need the Roblox Studio MCP connected, with Studio open on the place you
 |---|---|
 | `audit_remote(handler_code, remote_name)` | Static audit of the handler(s) for one remote. Returns findings with severity, evidence line, and a fix. |
 | `generate_attacks(remote_name, handler_code, ...)` | Infers each argument's type and generates the attacks, plus `server_probe_luau`, `client_attack_luau`, `collect_luau` and `cleanup_luau`, with step-by-step instructions. |
-| `check_result(before, after, attack)` | Judges one attack from two state snapshots. |
-| `check_run(results_json, attacks?)` | Judges a whole run (the JSON `collect_luau` returns) against per-remote baselines. Returns verdicts and findings, each with the exact attack Luau. |
-| `write_report(findings, title?, place?)` | Markdown report: summary table, then each issue with evidence, the attack and the fix. |
-| `discovery_luau()` | Luau that lists every remote in the place and the scripts that reference it. |
+| `check_result(before, after, attack, baseline_before?, baseline_after?, ignore_keys?)` | Judges one attack from two state snapshots. |
+| `check_run(results_json, attacks?, ignore_keys?)` | Judges a whole run (the JSON `collect_luau` returns) against per-remote baselines. Returns verdicts and findings, each with the exact attack Luau. |
+| `write_report(findings, title?, place?, notes?)` | Markdown report: summary table, then each issue with evidence, the attack and the fix. |
+| `discovery_luau()` | Luau that lists every remote in the place and every script that handles `OnServerEvent` / `OnServerInvoke`. |
 
 The playtest workflow, all through the Studio MCP:
 
@@ -58,7 +58,7 @@ The playtest workflow, all through the Studio MCP:
 2. `execute_luau` (Server) with `server_probe_luau`.
 3. `execute_luau` (Client) with `client_attack_luau`.
 4. `execute_luau` (Server) with `collect_luau`, then pass its output to `check_run`.
-5. Pass the findings to `write_report`, then stop the playtest.
+5. Pass the findings to `write_report`. Optionally run `cleanup_luau` (Server), then call `start_stop_play` to stop the playtest.
 
 If the place needs a known starting state between attacks, add a `BindableFunction` named `ServerStorage.__RemoteGuardReset`. The probe calls it with `(player, "attack")` before every attack and `(player, "remote")` between remotes.
 
@@ -97,7 +97,7 @@ The held-out false positive is `hs03_buy_upgrade_safe`. The upgrade id is used i
 
 ### Playtest attacks: `npm run eval:dynamic` ([eval/DYNAMIC_RESULTS.md](eval/DYNAMIC_RESULTS.md))
 
-All fixtures were installed in one Studio playtest (`eval/place/`, built by `npm run eval:place`). 519 generated attacks (1,447 remote calls) were fired from the client, and every one was recorded by the server probe.
+32 of the 33 fixtures (all but `h02`, see below) were installed in one Studio playtest (`eval/place/`, built by `npm run eval:place`). 519 generated attacks (1,447 remote calls) were fired from the client, and every one was recorded by the server probe.
 
 | Set | Vulnerable remotes confirmed | Safe remotes with false positives |
 |---|---|---|

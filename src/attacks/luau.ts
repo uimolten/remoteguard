@@ -487,6 +487,7 @@ return msg
 
 export function collectScript(): string {
   return `-- RemoteGuard COLLECT. Run with execute_luau datamodel_type="Server". Returns the results JSON.
+${GUARD}
 local v = game:GetService("ServerStorage"):FindFirstChild("${RESULTS}")
 local json = v and v.Value or '{"attacks":[]}'
 print(json)
@@ -496,6 +497,7 @@ return json
 
 export function cleanupScript(): string {
   return `-- RemoteGuard CLEANUP. Run with execute_luau datamodel_type="Server" (stopping the playtest also discards everything).
+${GUARD}
 local ServerStorage = game:GetService("ServerStorage")
 local stop = ServerStorage:FindFirstChild("${STOP}")
 if stop then stop:Fire() stop:Destroy() end
@@ -509,6 +511,7 @@ return "RemoteGuard: probe removed"
 /** Luau that lists every remote and the server scripts that handle remotes. Read-only; works in edit mode too. */
 export function discoveryScript(): string {
   return `-- RemoteGuard DISCOVERY. Read-only. Run with execute_luau (edit mode or datamodel_type="Server").
+assert(game:GetService("RunService"):IsStudio(), "RemoteGuard: refusing to run outside Roblox Studio")
 local HttpService = game:GetService("HttpService")
 local remotes, handlers = {}, {}
 for _, d in game:GetDescendants() do

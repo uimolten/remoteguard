@@ -1,6 +1,6 @@
 # RemoteGuard report: eval place (3 planted remotes)
 
-**Place:** rbx-remote-audit eval place, Studio playtest  
+**Place:** RemoteGuard eval place, Studio playtest  
 **Remotes:** `ReplicatedStorage.Remotes.BuyItem`, `ReplicatedStorage.Remotes.DealDamage`, `ReplicatedStorage.Remotes.ClaimPlot`  
 **Generated:** 2026-12-18 by RemoteGuard (static analysis + Studio playtest attacks)
 
