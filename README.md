@@ -21,6 +21,16 @@ This server never talks to Studio itself. It only analyses code and generates Lu
 
 Requires Node 20+.
 
+### From npm
+
+```powershell
+claude mcp add --scope user remoteguard -- npx -y remoteguard-mcp
+```
+
+That's all: `npx` downloads and runs the latest version. Other MCP clients can use the same command (`npx -y remoteguard-mcp`) in their server config.
+
+### From source
+
 ```powershell
 git clone https://github.com/uimolten/remoteguard.git
 cd remoteguard

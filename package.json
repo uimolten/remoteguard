@@ -10,7 +10,8 @@
     "eval": "tsx eval/run.ts",
     "eval:place": "tsx eval/build-place.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "eval:dynamic": "tsx eval/score-dynamic.ts"
+    "eval:dynamic": "tsx eval/score-dynamic.ts",
+    "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [
     "mcp",
@@ -41,5 +42,14 @@
     "type": "git",
     "url": "git+https://github.com/uimolten/remoteguard.git"
   },
-  "private": true
+  "author": "Rionn Tuscano",
+  "homepage": "https://github.com/uimolten/remoteguard#readme",
+  "bugs": {
+    "url": "https://github.com/uimolten/remoteguard/issues"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ]
 }
