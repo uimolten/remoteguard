@@ -9,7 +9,8 @@
     "test": "vitest run",
     "eval": "tsx eval/run.ts",
     "eval:place": "tsx eval/build-place.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "eval:dynamic": "tsx eval/score-dynamic.ts"
   },
   "keywords": [
     "mcp",

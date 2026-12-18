@@ -263,8 +263,8 @@ export function generateAttacks(remoteName: string, handlerCode: string, opts: G
     remote_kind,
     inferred_params: dataParams.map((p, i) => ({ name: p.name, kind: kinds[i] })),
     attacks: limited,
-    server_probe_luau: serverProbeScript({ remotePath: remote_path, remoteKind: remote_kind, watch: opts.watch ?? [] }),
-    client_attack_luau: clientScript({ remotePath: remote_path, remoteKind: remote_kind, attacks: limited, settle }),
+    server_probe_luau: serverProbeScript({ remotes: [{ path: remote_path, kind: remote_kind }], watch: opts.watch ?? [] }),
+    client_attack_luau: clientScript({ attacks: limited.map((a) => ({ ...a, remote_path, remote_kind })), settle }),
     collect_luau: collectScript(),
     cleanup_luau: cleanupScript(),
     steps: [

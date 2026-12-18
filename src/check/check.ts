@@ -31,6 +31,7 @@ export interface CheckResult {
   changes: Change[];
 }
 
+const ABSENT = "<absent>";
 const NON_FINITE = new Set(["NaN", "Infinity", "-Infinity", "Vector3(NaN)", "CFrame(NaN)"]);
 /** Keys that change on their own during a playtest and should not count as attack effects. */
 const NOISE = [/^core\.Workspace#children$/];
@@ -44,8 +45,9 @@ export function diffState(before: State, after: State, ignore: RegExp[] = []): C
   const out: Change[] = [];
   for (const key of keys) {
     if ([...NOISE, ...ignore].some((re) => re.test(key))) continue;
-    const b = before?.[key];
-    const a = after?.[key];
+    // the probe sends only changed keys and marks missing ones as "<absent>"
+    const b = before?.[key] === ABSENT ? undefined : before?.[key];
+    const a = after?.[key] === ABSENT ? undefined : after?.[key];
     if (b === a) continue;
     const c: Change = { key, before: b, after: a };
     const nb = asNum(b);
@@ -189,16 +191,40 @@ export interface RunSummary {
 }
 
 /** Check every record from the probe's collected JSON. */
-export function checkRun(run: { remote?: string; attacks: RunRecord[] }, ignore: RegExp[] = [], attackLuau?: Record<string, string>): RunSummary {
+export interface AttackDetails {
+  description?: string;
+  fire_luau?: string;
+}
+
+/**
+ * Check every record from the probe's collected JSON. Records may cover several
+ * remotes; each remote's spam burst is judged against that remote's baseline.
+ * `details` (from generate_attacks) adds descriptions and the exact attack Luau.
+ */
+export function checkRun(
+  run: { remote?: string; attacks: (RunRecord & { remote?: string })[] },
+  ignore: RegExp[] = [],
+  details: Record<string, AttackDetails | string> = {},
+): RunSummary {
   const attacks = Array.isArray(run.attacks) ? run.attacks : [];
-  const baseline = attacks.find((a) => a.category === "baseline");
-  const baselineChanges = baseline ? diffState(norm(baseline.before), norm(baseline.after), ignore) : [];
+  const detail = (id: string): AttackDetails => {
+    const d = details[id];
+    return typeof d === "string" ? { fire_luau: d } : d ?? {};
+  };
+  const baselines = new Map<string, Change[]>();
+  for (const a of attacks) {
+    if (a.category === "baseline" && !baselines.has(a.remote ?? "")) {
+      baselines.set(a.remote ?? "", diffState(norm(a.before), norm(a.after), ignore));
+    }
+  }
   const results = attacks.map((a) => ({
-    ...checkResult(norm(a.before), norm(a.after), a, baselineChanges, ignore),
+    ...checkResult(norm(a.before), norm(a.after), a, baselines.get(a.remote ?? "") ?? [], ignore),
     category: a.category,
-    description: a.description,
+    description: a.description ?? detail(a.id).description,
     targets: a.targets,
+    remote: a.remote,
   }));
+  const attackLuau = Object.fromEntries(attacks.map((a) => [a.id, detail(a.id).fire_luau]));
   const remote = run.remote ?? "remote";
   const findings: Finding[] = results
     .filter((r) => r.verdict === "vulnerable" || r.verdict === "suspicious")
@@ -207,10 +233,10 @@ export function checkRun(run: { remote?: string; attacks: RunRecord[] }, ignore:
       severity: r.severity as Severity,
       title: `Playtest confirmed: ${r.description ?? r.attack_id}`,
       detail: r.reasons.join(" "),
-      remote,
+      remote: r.remote ?? remote,
       source: "dynamic" as const,
       evidence: r.changes.slice(0, 8).map((c) => `${c.key}: ${fmt(c.before)} -> ${fmt(c.after)}`).join("\n"),
-      attack: { id: r.attack_id, description: r.description ?? r.attack_id, client_luau: attackLuau?.[r.attack_id] },
+      attack: { id: r.attack_id, description: r.description ?? r.attack_id, client_luau: attackLuau[r.attack_id] },
     }));
   return {
     remote,

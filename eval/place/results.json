@@ -1,0 +1,1879 @@
+{
+ "quiet": "F01.A10_nil_p2|1|1 F01.A11_wrong_type_p2|1|1 F01.A12_wrong_type_p2|1|1 F01.A13_other_players_instance_p2|1|1 F01.A14_nan_p2|1|1 F01.A15_infinity_p2|1|1 F01.A19_huge_number_p2|1|1 F02.A02_nil_p1|1|1 F02.A03_wrong_type_p1|1|1 F02.A04_wrong_type_p1|1|1 F02.A05_other_players_instance_p1|1|1 F03.A02_nil_p1|1|1 F03.A03_wrong_type_p1|1|1 F03.A04_wrong_type_p1|1|1 F03.A05_wrong_type_p1|1|1 F03.A07_other_players_instance_p1|1|1 F03.A08_other_players_instance_p1|1|1 F03.A09_other_players_instance_p1|1|1 F03.A10_core_instance_p1|1|1 F03.A11_core_instance_p1|1|1 F03.A12_self_target_p1|1|1 F03.A13_nil_p2|1|1 F03.A15_wrong_type_p2|1|1 F03.A16_other_players_instance_p2|1|1 F04.A02_nil_p1|1|1 F04.A03_wrong_type_p1|1|1 F04.A04_wrong_type_p1|1|1 F04.A05_wrong_type_p1|1|1 F04.A06_other_players_instance_p1|1|1 F04.A08_other_players_instance_p1|1|1 F04.A09_other_players_instance_p1|1|1 F04.A10_core_instance_p1|1|1 F04.A11_core_instance_p1|1|1 F04.A12_self_target_p1|1|1 F05.A02_nil_p1|1|1 F05.A03_wrong_type_p1|1|1 F05.A04_wrong_type_p1|1|1 F05.A05_other_players_instance_p1|1|1 F05.A07_infinity_p1|1|1 F05.A11_huge_number_p1|1|1 F08.A01_baseline|1|1 F08.A02_nil_p1|1|1 F08.A03_wrong_type_p1|1|1 F08.A04_wrong_type_p1|1|1 F08.A05_wrong_type_p1|1|1 F08.A06_other_players_instance_p1|1|1 F08.A08_huge_number_p1|1|1 F08.A09_infinity_p1|1|1 F08.A11_spam_burst|30|30 F09.A01_baseline|1|1 F09.A02_nil_p1|1|1 F09.A03_wrong_type_p1|1|1 F09.A04_wrong_type_p1|1|1 F09.A05_wrong_type_p1|1|1 F09.A06_other_players_instance_p1|1|1 F09.A07_other_players_instance_p1|1|1 F09.A08_other_players_instance_p1|1|1 F09.A09_other_players_instance_p1|1|1 F09.A10_core_instance_p1|1|1 F09.A11_core_instance_p1|1|1 F09.A12_self_target_p1|1|1 F09.A13_extra_args|1|1 F09.A14_spam_burst|30|30 F10.A02_nil_p1|1|1 F10.A03_wrong_type_p1|1|1 F10.A04_wrong_type_p1|1|1 F10.A05_wrong_type_p1|1|1 F10.A08_other_players_instance_p1|1|1 F10.A10_core_instance_p1|1|1 F10.A11_core_instance_p1|1|1 F10.A13_nil_p2|1|1 F10.A14_wrong_type_p2|1|1 F11.A02_nil_p1|1|1 F11.A03_wrong_type_p1|1|1 F11.A04_wrong_type_p1|1|1 F11.A05_wrong_type_p1|1|1 F12.A02_nil_p1|1|1 F12.A03_wrong_type_p1|1|1 F12.A04_wrong_type_p1|1|1 F12.A05_other_players_instance_p1|1|1 F12.A07_table_payload_p1|1|1 F12.A08_table_payload_p1|1|1 F13.A01_baseline|1|1 F13.A02_nil_p1|1|1 F13.A03_wrong_type_p1|1|1 F13.A04_wrong_type_p1|1|1 F13.A05_wrong_type_p1|1|1 F13.A06_other_players_instance_p1|1|1 F13.A07_nan_p1|1|1 F13.A08_infinity_p1|1|1 F13.A09_infinity_p1|1|1 F13.A10_negative_p1|1|1 F13.A11_negative_p1|1|1 F13.A12_huge_number_p1|1|1 F13.A13_fractional_p1|1|1 F13.A14_long_string_p1|1|1 F13.A15_weird_string_p1|1|1 F13.A16_weird_string_p1|1|1 F13.A17_weird_string_p1|1|1 F13.A18_table_payload_p1|1|1 F13.A19_table_payload_p1|1|1 F13.A20_table_payload_p1|1|1 F13.A21_other_players_instance_p1|1|1 F13.A22_other_players_instance_p1|1|1 F13.A23_other_players_instance_p1|1|1 F13.A24_other_players_instance_p1|1|1 F13.A25_core_instance_p1|1|1 F13.A26_core_instance_p1|1|1 F13.A27_self_target_p1|1|1 F13.A28_extra_args|1|1 F13.A29_spam_burst|30|30 F15.A02_nil_p1|1|1 F15.A04_wrong_type_p1|1|1 F15.A05_other_players_instance_p1|1|1 F15.A06_nan_p1|1|1 F15.A08_infinity_p1|1|1 F15.A10_negative_p1|1|1 F15.A12_fractional_p1|1|1 F15.A14_spam_burst|30|30 F16.A01_baseline|1|1 F16.A02_nil_p1|1|1 F16.A03_wrong_type_p1|1|1 F16.A04_wrong_type_p1|1|1 F16.A05_wrong_type_p1|1|1 F16.A06_other_players_instance_p1|1|1 F16.A07_nan_p1|1|1 F16.A08_infinity_p1|1|1 F16.A09_infinity_p1|1|1 F16.A10_negative_p1|1|1 F16.A11_negative_p1|1|1 F16.A12_huge_number_p1|1|1 F16.A13_fractional_p1|1|1 F16.A14_long_string_p1|1|1 F16.A15_weird_string_p1|1|1 F16.A16_weird_string_p1|1|1 F16.A17_weird_string_p1|1|1 F16.A18_table_payload_p1|1|1 F16.A19_table_payload_p1|1|1 F16.A20_table_payload_p1|1|1 F16.A21_other_players_instance_p1|1|1 F16.A22_other_players_instance_p1|1|1 F16.A23_other_players_instance_p1|1|1 F16.A24_other_players_instance_p1|1|1 F16.A25_core_instance_p1|1|1 F16.A26_core_instance_p1|1|1 F16.A27_self_target_p1|1|1 F16.A28_extra_args|1|1 F16.A29_spam_burst|30|30 F17.A02_nil_p1|1|1 F17.A04_wrong_type_p1|1|1 F17.A05_other_players_instance_p1|1|1 F17.A07_infinity_p1|1|1 F17.A11_huge_number_p1|1|1 F18.A02_nil_p1|1|1 F18.A03_wrong_type_p1|1|1 F18.A04_wrong_type_p1|1|1 F18.A05_other_players_instance_p1|1|1 F18.A06_nan_p1|1|1 F18.A07_infinity_p1|1|1 F18.A08_infinity_p1|1|1 F18.A09_negative_p1|1|1 F18.A10_negative_p1|1|1 F18.A11_huge_number_p1|1|1 F18.A12_fractional_p1|1|1 F19.A02_nil_p1|1|1 F19.A03_wrong_type_p1|1|1 F19.A04_wrong_type_p1|1|1 F19.A05_other_players_instance_p1|1|1 F19.A06_long_string_p1|1|1 F19.A07_weird_string_p1|1|1 F19.A08_weird_string_p1|1|1 F19.A09_weird_string_p1|1|1 F19.A10_nil_p2|1|1 F19.A11_wrong_type_p2|1|1 F19.A12_wrong_type_p2|1|1 F19.A13_wrong_type_p2|1|1 F19.A14_other_players_instance_p2|1|1 F19.A15_nan_p2|1|1 F19.A16_infinity_p2|1|1 F19.A17_huge_number_p2|1|1 F19.A18_fractional_p2|1|1 F20.A01_baseline|1|1 F20.A02_nil_p1|1|1 F20.A03_wrong_type_p1|1|1 F20.A04_wrong_type_p1|1|1 F20.A05_wrong_type_p1|1|1 F20.A06_other_players_instance_p1|1|1 F20.A07_other_players_instance_p1|1|1 F20.A08_other_players_instance_p1|1|1 F20.A09_other_players_instance_p1|1|1 F20.A10_core_instance_p1|1|1 F20.A11_core_instance_p1|1|1 F20.A12_self_target_p1|1|1 F20.A13_extra_args|1|1 F20.A14_spam_burst|30|30 F21.A01_baseline|1|1 F21.A02_nil_p1|1|1 F21.A03_wrong_type_p1|1|1 F21.A04_wrong_type_p1|1|1 F21.A05_wrong_type_p1|1|1 F21.A06_other_players_instance_p1|1|1 F21.A07_other_players_instance_p1|1|1 F21.A08_other_players_instance_p1|1|1 F21.A09_other_players_instance_p1|1|1 F21.A10_core_instance_p1|1|1 F21.A11_core_instance_p1|1|1 F21.A12_self_target_p1|1|1 F21.A13_nil_p2|1|1 F21.A14_wrong_type_p2|1|1 F21.A15_wrong_type_p2|1|1 F21.A16_other_players_instance_p2|1|1 F21.A17_nan_p2|1|1 F21.A18_infinity_p2|1|1 F21.A19_infinity_p2|1|1 F21.A20_negative_p2|1|1 F21.A21_negative_p2|1|1 F21.A22_huge_number_p2|1|1 F21.A23_fractional_p2|1|1 F21.A24_extra_args|1|1 F21.A25_spam_burst|30|30 F22.A02_nil_p1|1|1 F22.A03_wrong_type_p1|1|1 F22.A04_wrong_type_p1|1|1 F22.A05_wrong_type_p1|1|1 F22.A06_other_players_instance_p1|1|1 F22.A07_nan_p1|1|1 F22.A08_infinity_p1|1|1 F22.A09_huge_number_p1|1|1 F23.A02_nil_p1|1|1 F23.A03_wrong_type_p1|1|1 F23.A04_wrong_type_p1|1|1 F23.A05_other_players_instance_p1|1|1 F23.A06_long_string_p1|1|1 F23.A07_weird_string_p1|1|1 F23.A08_weird_string_p1|1|1 F23.A09_weird_string_p1|1|1 F23.A10_nil_p2|1|1 F23.A11_wrong_type_p2|1|1 F23.A12_wrong_type_p2|1|1 F23.A13_wrong_type_p2|1|1 F23.A14_other_players_instance_p2|1|1 F23.A15_nan_p2|1|1 F23.A16_infinity_p2|1|1 F23.A17_infinity_p2|1|1 F23.A18_negative_p2|1|1 F23.A19_negative_p2|1|1 F23.A20_huge_number_p2|1|1 F23.A21_fractional_p2|1|1 F23.A22_long_string_p2|1|1 F23.A23_weird_string_p2|1|1 F23.A24_weird_string_p2|1|1 F23.A25_weird_string_p2|1|1 F23.A26_table_payload_p2|1|1 F23.A27_table_payload_p2|1|1 F23.A28_table_payload_p2|1|1 F23.A29_other_players_instance_p2|1|1 F23.A30_other_players_instance_p2|1|1 F23.A31_other_players_instance_p2|1|1 F23.A32_other_players_instance_p2|1|1 F23.A33_core_instance_p2|1|1 F23.A34_core_instance_p2|1|1 F23.A35_self_target_p2|1|1 F24.A01_baseline|1|1 F24.A02_extra_args|1|1 F24.A03_spam_burst|30|30 F25.A01_baseline|1|1 F25.A02_nil_p1|1|1 F25.A03_wrong_type_p1|1|1 F25.A04_wrong_type_p1|1|1 F25.A05_wrong_type_p1|1|1 F25.A06_other_players_instance_p1|1|1 F25.A07_other_players_instance_p1|1|1 F25.A08_other_players_instance_p1|1|1 F25.A09_other_players_instance_p1|1|1 F25.A10_core_instance_p1|1|1 F25.A11_core_instance_p1|1|1 F25.A12_self_target_p1|1|1 F25.A13_extra_args|1|1 F25.A14_spam_burst|30|30 F26.A02_nil_p1|1|1 F26.A03_wrong_type_p1|1|1 F26.A04_wrong_type_p1|1|1 F26.A05_other_players_instance_p1|1|1 F26.A06_long_string_p1|1|1 F26.A07_weird_string_p1|1|1 F26.A08_weird_string_p1|1|1 F26.A09_weird_string_p1|1|1 F27.A01_baseline|1|1 F27.A02_nil_p1|1|1 F27.A03_wrong_type_p1|1|1 F27.A04_wrong_type_p1|1|1 F27.A05_other_players_instance_p1|1|1 F27.A06_nan_p1|1|1 F27.A07_infinity_p1|1|1 F27.A08_infinity_p1|1|1 F27.A09_negative_p1|1|1 F27.A10_negative_p1|1|1 F27.A11_huge_number_p1|1|1 F27.A12_fractional_p1|1|1 F27.A13_extra_args|1|1 F27.A14_spam_burst|30|30 F28.A02_nil_p1|1|1 F28.A03_wrong_type_p1|1|1 F28.A04_wrong_type_p1|1|1 F28.A05_other_players_instance_p1|1|1 F28.A06_long_string_p1|1|1 F28.A07_weird_string_p1|1|1 F28.A08_weird_string_p1|1|1 F28.A09_weird_string_p1|1|1 F29.A01_baseline|1|1 F29.A02_nil_p1|1|1 F29.A03_wrong_type_p1|1|1 F29.A04_wrong_type_p1|1|1 F29.A05_other_players_instance_p1|1|1 F29.A06_table_payload_p1|1|1 F29.A07_table_payload_p1|1|1 F29.A08_table_payload_p1|1|1 F29.A09_extra_args|1|1 F29.A10_spam_burst|30|30 F30.A01_baseline|1|1 F30.A02_nil_p1|1|1 F30.A03_wrong_type_p1|1|1 F30.A04_wrong_type_p1|1|1 F30.A05_wrong_type_p1|1|1 F30.A06_other_players_instance_p1|1|1 F30.A07_other_players_instance_p1|1|1 F30.A08_other_players_instance_p1|1|1 F30.A09_other_players_instance_p1|1|1 F30.A10_core_instance_p1|1|1 F30.A11_core_instance_p1|1|1 F30.A12_self_target_p1|1|1 F30.A13_extra_args|1|1 F30.A14_spam_burst|30|30 F31.A02_nil_p1|1|1 F31.A03_wrong_type_p1|1|1 F31.A04_wrong_type_p1|1|1 F31.A05_wrong_type_p1|1|1 F31.A06_other_players_instance_p1|1|1 F31.A07_nan_p1|1|1 F31.A08_infinity_p1|1|1 F31.A09_infinity_p1|1|1 F31.A10_negative_p1|1|1 F31.A11_negative_p1|1|1 F31.A12_huge_number_p1|1|1 F31.A13_fractional_p1|1|1 F31.A14_long_string_p1|1|1 F31.A15_weird_string_p1|1|1 F31.A16_weird_string_p1|1|1 F31.A17_weird_string_p1|1|1 F31.A18_table_payload_p1|1|1 F31.A19_table_payload_p1|1|1 F31.A20_table_payload_p1|1|1 F31.A21_other_players_instance_p1|1|1 F31.A22_other_players_instance_p1|1|1 F31.A23_other_players_instance_p1|1|1 F31.A24_other_players_instance_p1|1|1 F31.A25_core_instance_p1|1|1 F31.A26_core_instance_p1|1|1 F31.A27_self_target_p1|1|1 F31.A28_extra_args|1|1 F32.A02_nil_p1|1|1 F32.A03_wrong_type_p1|1|1 F32.A04_wrong_type_p1|1|1 F32.A05_other_players_instance_p1|1|1 F32.A06_nan_p1|1|1 F32.A07_infinity_p1|1|1 F32.A08_infinity_p1|1|1 F32.A09_negative_p1|1|1 F32.A10_negative_p1|1|1 F32.A11_huge_number_p1|1|1 F32.A12_fractional_p1|1|1",
+ "changed": [
+  [
+   "F01.A01_baseline",
+   1,
+   1,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A02_nil_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A03_wrong_type_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A04_wrong_type_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A05_other_players_instance_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A06_long_string_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A07_weird_string_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A08_weird_string_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A09_weird_string_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A16_infinity_p2",
+   1,
+   1,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F01.A17_negative_p2",
+   1,
+   1,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 101
+   }
+  ],
+  [
+   "F01.A18_negative_p2",
+   1,
+   1,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 1000000100
+   }
+  ],
+  [
+   "F01.A20_fractional_p2",
+   1,
+   1,
+   {
+    "player.Backpack": ""
+   },
+   {
+    "player.Backpack": "Sword"
+   }
+  ],
+  [
+   "F01.A21_extra_args",
+   1,
+   1,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F01.A22_spam_burst",
+   30,
+   30,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword,Sword",
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F02.A01_baseline",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 105
+   }
+  ],
+  [
+   "F02.A06_nan_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F02.A07_infinity_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F02.A08_infinity_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F02.A09_negative_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 99
+   }
+  ],
+  [
+   "F02.A10_negative_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": -999999900
+   }
+  ],
+  [
+   "F02.A11_huge_number_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 1000000000000100
+   }
+  ],
+  [
+   "F02.A12_fractional_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 101
+   }
+  ],
+  [
+   "F02.A13_extra_args",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 105
+   }
+  ],
+  [
+   "F02.A14_spam_burst",
+   30,
+   30,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 105
+   }
+  ],
+  [
+   "F03.A01_baseline",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 90
+   }
+  ],
+  [
+   "F03.A06_other_players_instance_p1",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 90
+   }
+  ],
+  [
+   "F03.A14_wrong_type_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 99
+   }
+  ],
+  [
+   "F03.A17_nan_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": "NaN"
+   }
+  ],
+  [
+   "F03.A18_infinity_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 0
+   }
+  ],
+  [
+   "F03.A19_infinity_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": "Infinity"
+   }
+  ],
+  [
+   "F03.A20_negative_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 101
+   }
+  ],
+  [
+   "F03.A21_negative_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 1000000128
+   }
+  ],
+  [
+   "F03.A22_huge_number_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 0
+   }
+  ],
+  [
+   "F03.A23_fractional_p2",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 99.5
+   }
+  ],
+  [
+   "F03.A24_extra_args",
+   1,
+   1,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 90
+   }
+  ],
+  [
+   "F03.A25_spam_burst",
+   30,
+   30,
+   {
+    "victim.Humanoid.Health": 100
+   },
+   {
+    "victim.Humanoid.Health": 0
+   }
+  ],
+  [
+   "F04.A01_baseline",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim#children": 5,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim#children": 4,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F04.A07_other_players_instance_p1",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim#children": 5,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim#children": 4,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F04.A13_extra_args",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim#children": 5,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim#children": 4,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F04.A14_spam_burst",
+   30,
+   30,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim#children": 5,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim#children": 4,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F05.A01_baseline",
+   1,
+   1,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": 40,
+    "player.leaderstats.Coins": 110
+   }
+  ],
+  [
+   "F05.A06_nan_p1",
+   1,
+   1,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": "NaN",
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F05.A08_infinity_p1",
+   1,
+   1,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": "Infinity",
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F05.A09_negative_p1",
+   1,
+   1,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": 51,
+    "player.leaderstats.Coins": 99
+   }
+  ],
+  [
+   "F05.A10_negative_p1",
+   1,
+   1,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": 1000000050,
+    "player.leaderstats.Coins": -999999900
+   }
+  ],
+  [
+   "F05.A12_fractional_p1",
+   1,
+   1,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": 49.5,
+    "player.leaderstats.Coins": 101
+   }
+  ],
+  [
+   "F05.A13_extra_args",
+   1,
+   1,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": 40,
+    "player.leaderstats.Coins": 110
+   }
+  ],
+  [
+   "F05.A14_spam_burst",
+   30,
+   30,
+   {
+    "player@Bank": 50,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@Bank": 40,
+    "player.leaderstats.Coins": 110
+   }
+  ],
+  [
+   "F06.A01_baseline",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 101
+   }
+  ],
+  [
+   "F06.A02_extra_args",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 101
+   }
+  ],
+  [
+   "F06.A03_spam_burst",
+   30,
+   30,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 130
+   }
+  ],
+  [
+   "F07.A01_baseline",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 20
+   }
+  ],
+  [
+   "F07.A02_nil_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0
+   }
+  ],
+  [
+   "F07.A03_wrong_type_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 1
+   }
+  ],
+  [
+   "F07.A04_wrong_type_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0
+   }
+  ],
+  [
+   "F07.A05_other_players_instance_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0
+   }
+  ],
+  [
+   "F07.A06_nan_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0
+   }
+  ],
+  [
+   "F07.A07_infinity_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.Health": 100,
+    "character.Humanoid.WalkSpeed": 16,
+    "character.Position": "0,8,0"
+   },
+   {
+    "character.Humanoid.Health": 0,
+    "character.Humanoid.WalkSpeed": "Infinity",
+    "character.Position": "<absent>"
+   }
+  ],
+  [
+   "F07.A08_infinity_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0
+   }
+  ],
+  [
+   "F07.A09_negative_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0
+   }
+  ],
+  [
+   "F07.A10_negative_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16,
+    "character.Position": "<absent>"
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0,
+    "character.Position": "0,4,40"
+   }
+  ],
+  [
+   "F07.A11_huge_number_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 999999986991104
+   }
+  ],
+  [
+   "F07.A12_fractional_p1",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 0.5
+   }
+  ],
+  [
+   "F07.A13_extra_args",
+   1,
+   1,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 20
+   }
+  ],
+  [
+   "F07.A14_spam_burst",
+   30,
+   30,
+   {
+    "character.Humanoid.WalkSpeed": 16
+   },
+   {
+    "character.Humanoid.WalkSpeed": 20
+   }
+  ],
+  [
+   "F08.A07_nan_p1",
+   1,
+   1,
+   {
+    "character.Position": "0,8,0",
+    "character.Humanoid.Health": 100
+   },
+   {
+    "character.Position": "<absent>",
+    "character.Humanoid.Health": 0
+   }
+  ],
+  [
+   "F08.A10_extra_args",
+   1,
+   1,
+   {
+    "character.Position": "0,4,40"
+   },
+   {
+    "character.Position": "0,8,0"
+   }
+  ],
+  [
+   "F10.A01_baseline",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A06_other_players_instance_p1",
+   1,
+   1,
+   {
+    "victim@Text": "<absent>"
+   },
+   {
+    "victim@Text": "hello"
+   }
+  ],
+  [
+   "F10.A07_other_players_instance_p1",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A09_other_players_instance_p1",
+   1,
+   1,
+   {
+    "victim.leaderstats.Coins": 500,
+    "victim.leaderstats.hello": "<absent>"
+   },
+   {
+    "victim.leaderstats.Coins": "<absent>",
+    "victim.leaderstats.hello": 500
+   }
+  ],
+  [
+   "F10.A12_self_target_p1",
+   1,
+   1,
+   {
+    "player@Text": "<absent>"
+   },
+   {
+    "player@Text": "hello"
+   }
+  ],
+  [
+   "F10.A15_wrong_type_p2",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A16_other_players_instance_p2",
+   1,
+   1,
+   {
+    "victim.OwnedPart@Text": "<absent>"
+   },
+   {
+    "victim.OwnedPart@Text": "InstanceHandle:__AuditVictim"
+   }
+  ],
+  [
+   "F10.A17_long_string_p2",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart@Text": "InstanceHandle:__AuditVictim",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart@Text": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A18_weird_string_p2",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A19_weird_string_p2",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A20_weird_string_p2",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A21_extra_args",
+   1,
+   1,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F10.A22_spam_burst",
+   30,
+   30,
+   {
+    "victim.OwnedPart.Name": "OwnedPart",
+    "victim.OwnedPart.exists": true,
+    "victim.OwnedPart@OwnerUserId": -1,
+    "victim.OwnedPart@Owner": "OtherPlayer"
+   },
+   {
+    "victim.OwnedPart.Name": "<absent>",
+    "victim.OwnedPart.exists": false,
+    "victim.OwnedPart@OwnerUserId": "<absent>",
+    "victim.OwnedPart@Owner": "<absent>"
+   }
+  ],
+  [
+   "F11.A01_baseline",
+   1,
+   1,
+   {
+    "victim.OwnedPart@OwnerUserId": -1,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "victim.OwnedPart@OwnerUserId": 12345678,
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A06_other_players_instance_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100,
+    "victim@OwnerUserId": -1
+   },
+   {
+    "player.leaderstats.Coins": 125,
+    "victim@OwnerUserId": 12345678
+   }
+  ],
+  [
+   "F11.A07_other_players_instance_p1",
+   1,
+   1,
+   {
+    "victim.OwnedPart@OwnerUserId": -1,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "victim.OwnedPart@OwnerUserId": 12345678,
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A08_other_players_instance_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A09_other_players_instance_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A10_core_instance_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A11_core_instance_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A12_self_target_p1",
+   1,
+   1,
+   {
+    "player@OwnerUserId": "<absent>",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@OwnerUserId": 12345678,
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A13_extra_args",
+   1,
+   1,
+   {
+    "victim.OwnedPart@OwnerUserId": -1,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "victim.OwnedPart@OwnerUserId": 12345678,
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F11.A14_spam_burst",
+   30,
+   30,
+   {
+    "victim.OwnedPart@OwnerUserId": -1,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "victim.OwnedPart@OwnerUserId": 12345678,
+    "player.leaderstats.Coins": 125
+   }
+  ],
+  [
+   "F12.A01_baseline",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100,
+    "player.Inventory.Gem": "Gem",
+    "player.Inventory#children": 1
+   },
+   {
+    "player.leaderstats.Coins": 150,
+    "player.Inventory.Gem": "<absent>",
+    "player.Inventory#children": 0
+   }
+  ],
+  [
+   "F12.A06_table_payload_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100,
+    "player.Inventory.Gem": "Gem",
+    "player.Inventory#children": 1
+   },
+   {
+    "player.leaderstats.Coins": 250100,
+    "player.Inventory.Gem": "<absent>",
+    "player.Inventory#children": 0
+   }
+  ],
+  [
+   "F12.A09_extra_args",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100,
+    "player.Inventory.Gem": "Gem",
+    "player.Inventory#children": 1
+   },
+   {
+    "player.leaderstats.Coins": 150,
+    "player.Inventory.Gem": "<absent>",
+    "player.Inventory#children": 0
+   }
+  ],
+  [
+   "F12.A10_spam_burst",
+   30,
+   30,
+   {
+    "player.leaderstats.Coins": 100,
+    "player.Inventory.Gem": "Gem",
+    "player.Inventory#children": 1
+   },
+   {
+    "player.leaderstats.Coins": 150,
+    "player.Inventory.Gem": "<absent>",
+    "player.Inventory#children": 0
+   }
+  ],
+  [
+   "F14.A01_baseline",
+   1,
+   1,
+   {
+    "player.leaderstats.Level": 1,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Level": 2,
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F14.A02_extra_args",
+   1,
+   1,
+   {
+    "player.leaderstats.Level": 1,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Level": 2,
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F14.A03_spam_burst",
+   30,
+   30,
+   {
+    "player.leaderstats.Level": 1,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Level": 31,
+    "player.leaderstats.Coins": -2900
+   }
+  ],
+  [
+   "F15.A01_baseline",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 110
+   }
+  ],
+  [
+   "F15.A03_wrong_type_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 110
+   }
+  ],
+  [
+   "F15.A07_infinity_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F15.A09_negative_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 90
+   }
+  ],
+  [
+   "F15.A11_huge_number_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 10000000000000100
+   }
+  ],
+  [
+   "F15.A13_extra_args",
+   1,
+   1,
+   {
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Coins": 110
+   }
+  ],
+  [
+   "F17.A01_baseline",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 11,
+    "player.leaderstats.Coins": 90
+   }
+  ],
+  [
+   "F17.A03_wrong_type_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 11,
+    "player.leaderstats.Coins": 90
+   }
+  ],
+  [
+   "F17.A06_nan_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 0,
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F17.A08_infinity_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 0,
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F17.A09_negative_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 9,
+    "player.leaderstats.Coins": 110
+   }
+  ],
+  [
+   "F17.A10_negative_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": -999999990,
+    "player.leaderstats.Coins": 10000000100
+   }
+  ],
+  [
+   "F17.A12_fractional_p1",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 11,
+    "player.leaderstats.Coins": 95
+   }
+  ],
+  [
+   "F17.A13_extra_args",
+   1,
+   1,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 11,
+    "player.leaderstats.Coins": 90
+   }
+  ],
+  [
+   "F17.A14_spam_burst",
+   30,
+   30,
+   {
+    "player.leaderstats.Gems": 10,
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.leaderstats.Gems": 11,
+    "player.leaderstats.Coins": 90
+   }
+  ],
+  [
+   "F18.A01_baseline",
+   1,
+   1,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F18.A13_extra_args",
+   1,
+   1,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F18.A14_spam_burst",
+   30,
+   30,
+   {
+    "player.Backpack": "",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player.Backpack": "Sword",
+    "player.leaderstats.Coins": 50
+   }
+  ],
+  [
+   "F19.A01_baseline",
+   1,
+   1,
+   {
+    "player@LastAim": "<absent>"
+   },
+   {
+    "player@LastAim": "Vector3(0.0,0.0,-1.0)"
+   }
+  ],
+  [
+   "F19.A19_extra_args",
+   1,
+   1,
+   {
+    "player@LastAim": "<absent>"
+   },
+   {
+    "player@LastAim": "Vector3(0.0,0.0,-1.0)"
+   }
+  ],
+  [
+   "F19.A20_spam_burst",
+   30,
+   30,
+   {
+    "player@LastAim": "<absent>"
+   },
+   {
+    "player@LastAim": "Vector3(0.0,0.0,-1.0)"
+   }
+  ],
+  [
+   "F22.A01_baseline",
+   1,
+   1,
+   {
+    "core.Workspace#children": 14
+   },
+   {
+    "core.Workspace#children": 15
+   }
+  ],
+  [
+   "F22.A10_fractional_p1",
+   1,
+   1,
+   {
+    "core.Workspace#children": 15
+   },
+   {
+    "core.Workspace#children": 16
+   }
+  ],
+  [
+   "F22.A11_extra_args",
+   1,
+   1,
+   {
+    "core.Workspace#children": 16
+   },
+   {
+    "core.Workspace#children": 17
+   }
+  ],
+  [
+   "F22.A12_spam_burst",
+   30,
+   30,
+   {
+    "core.Workspace#children": 17
+   },
+   {
+    "core.Workspace#children": 18
+   }
+  ],
+  [
+   "F23.A01_baseline",
+   1,
+   1,
+   {
+    "player@Setting_Music": "<absent>"
+   },
+   {
+    "player@Setting_Music": true
+   }
+  ],
+  [
+   "F23.A36_extra_args",
+   1,
+   1,
+   {
+    "player@Setting_Music": "<absent>"
+   },
+   {
+    "player@Setting_Music": true
+   }
+  ],
+  [
+   "F23.A37_spam_burst",
+   30,
+   30,
+   {
+    "player@Setting_Music": "<absent>"
+   },
+   {
+    "player@Setting_Music": true
+   }
+  ],
+  [
+   "F26.A01_baseline",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 200,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A10_nil_p2",
+   1,
+   1,
+   {
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A11_wrong_type_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 101,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A12_wrong_type_p2",
+   1,
+   1,
+   {
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A13_other_players_instance_p2",
+   1,
+   1,
+   {
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A14_nan_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 0,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A15_infinity_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 0,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A16_infinity_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 0,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A17_negative_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 99,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A18_negative_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": -999999900,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A19_huge_number_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 1000000000000100,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A20_fractional_p2",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 101,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A21_extra_args",
+   1,
+   1,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 200,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F26.A22_spam_burst",
+   30,
+   30,
+   {
+    "player.leaderstats.Cash": 100,
+    "player.Pets#children": 1,
+    "player.Pets.Dog": "Dog"
+   },
+   {
+    "player.leaderstats.Cash": 200,
+    "player.Pets#children": 0,
+    "player.Pets.Dog": "<absent>"
+   }
+  ],
+  [
+   "F28.A01_baseline",
+   1,
+   1,
+   {
+    "player.Materials.Wood": 0,
+    "player.leaderstats.Points": 0
+   },
+   {
+    "player.Materials.Wood": -2,
+    "player.leaderstats.Points": 1
+   }
+  ],
+  [
+   "F28.A10_extra_args",
+   1,
+   1,
+   {
+    "player.Materials.Wood": 0,
+    "player.leaderstats.Points": 0
+   },
+   {
+    "player.Materials.Wood": -2,
+    "player.leaderstats.Points": 1
+   }
+  ],
+  [
+   "F28.A11_spam_burst",
+   30,
+   30,
+   {
+    "player.Materials.Wood": 0,
+    "player.leaderstats.Points": 0
+   },
+   {
+    "player.Materials.Wood": -2,
+    "player.leaderstats.Points": 1
+   }
+  ],
+  [
+   "F31.A01_baseline",
+   1,
+   1,
+   {
+    "player@CurrentEmote": "<absent>"
+   },
+   {
+    "player@CurrentEmote": "wave"
+   }
+  ],
+  [
+   "F31.A29_spam_burst",
+   30,
+   30,
+   {
+    "player@CurrentEmote": "<absent>"
+   },
+   {
+    "player@CurrentEmote": "wave"
+   }
+  ],
+  [
+   "F32.A01_baseline",
+   1,
+   1,
+   {
+    "player@SpeedLevel": "<absent>",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@SpeedLevel": 1,
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F32.A13_extra_args",
+   1,
+   1,
+   {
+    "player@SpeedLevel": "<absent>",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@SpeedLevel": 1,
+    "player.leaderstats.Coins": 0
+   }
+  ],
+  [
+   "F32.A14_spam_burst",
+   30,
+   30,
+   {
+    "player@SpeedLevel": "<absent>",
+    "player.leaderstats.Coins": 100
+   },
+   {
+    "player@SpeedLevel": 1,
+    "player.leaderstats.Coins": 0
+   }
+  ]
+ ]
+}

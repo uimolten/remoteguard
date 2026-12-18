@@ -59,7 +59,7 @@ export const checkResultInput = {
 export const checkRunInput = {
   results_json: z.string().min(2).max(5_000_000).describe("The JSON string returned by collect_luau"),
   attacks: z
-    .array(z.object({ id: z.string(), fire_luau: z.string().optional() }).passthrough())
+    .array(z.object({ id: z.string(), description: z.string().optional(), fire_luau: z.string().optional() }).passthrough())
     .optional()
     .describe("The `attacks` array from generate_attacks, so findings include the exact attack Luau"),
   ignore_keys: z.array(z.string().max(200)).max(50).optional(),
@@ -183,8 +183,10 @@ export function createServer(): McpServer {
       } catch (e) {
         return { isError: true, content: [{ type: "text" as const, text: `results_json is not valid JSON: ${(e as Error).message}` }] };
       }
-      const luau = Object.fromEntries((attacks ?? []).filter((a) => a.fire_luau).map((a) => [a.id, a.fire_luau as string]));
-      return json(checkRun(parsed, regexes(ignore_keys), luau));
+      const details = Object.fromEntries(
+        (attacks ?? []).map((a) => [a.id, { description: a.description as string | undefined, fire_luau: a.fire_luau as string | undefined }]),
+      );
+      return json(checkRun(parsed, regexes(ignore_keys), details));
     },
   );
 

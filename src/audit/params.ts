@@ -78,7 +78,7 @@ function firstLineWhere(lines: string[], pred: (line: string) => boolean): numbe
 }
 
 /** Collect local aliases derived from `name` (e.g. `local n = tonumber(amount)`). */
-export function collectAliases(name: string, maskedBody: string, playerName: string | undefined): string[] {
+export function collectAliases(name: string, maskedBody: string, playerName: string | undefined, lookups?: Set<string>): string[] {
   const aliases = new Set([name]);
   const assignRe = /(?:^|\n)\s*(?:local\s+)?([A-Za-z_][\w]*(?:\s*:\s*[^,=\n]+)?(?:\s*,\s*[A-Za-z_][\w]*(?:\s*:\s*[^,=\n]+)?)*)\s*=(?!=)\s*([^\n]+)/g;
   let changed = true;
@@ -100,10 +100,12 @@ export function collectAliases(name: string, maskedBody: string, playerName: str
       if (/^\s*(?:typeof|type)\s*\(/.test(rhs) || /[=~]=|[<>]/.test(rhs.replace(/->/g, ""))) {
         if (!/^\s*(?:tonumber|math\.|[A-Za-z_][\w.]*\s*:\s*FindFirstChild)/.test(rhs)) continue;
       }
+      const isLookup = new RegExp(`:\\s*(?:FindFirstChild|WaitForChild|FindFirstChildOfClass|FindFirstAncestor)\\w*\\s*\\(\\s*${ids}`).test(rhs);
       for (const lhs of m[1].split(",")) {
         const nm = lhs.split(":")[0].trim();
         if (nm && !aliases.has(nm) && nm !== playerName) {
           aliases.add(nm);
+          if (isLookup) lookups?.add(nm);
           changed = true;
         }
       }
@@ -119,8 +121,13 @@ export function analyzeParam(
   maskedBody: string,
   playerName: string | undefined,
 ): ParamFacts {
-  const aliases = collectAliases(name, maskedBody, playerName);
+  const lookups = new Set<string>();
+  const aliases = collectAliases(name, maskedBody, playerName, lookups);
   const ID = idRe(aliases);
+  // the client argument itself (and direct transforms of it), excluding instances found *by* it,
+  // used to infer what type the client actually sends
+  const direct = aliases.filter((a) => !lookups.has(a));
+  const DID = idRe(direct);
   const has = (re: string, flags = "") => new RegExp(re, flags).test(body);
   const hasM = (re: string, flags = "") => new RegExp(re, flags).test(maskedBody);
   const lines = body.split("\n");
@@ -251,9 +258,12 @@ export function analyzeParam(
       }
     }
   }
-  const pascalRead = hasM(`${ID}\\.(?:[A-Z]\\w*|leaderstats)`);
+  const pascalRead = hasM(`${DID}\\.(?:[A-Z]\\w*|leaderstats)`);
+  let directInstanceMethod = false;
+  const dRe = new RegExp(`${DID}(?:\\.[A-Z]\\w*)*\\s*:\\s*(\\w+)\\s*\\(`, "g");
+  for (const dm of maskedBody.matchAll(dRe)) if (!STRING_METHODS.has(dm[1])) directInstanceMethod = true;
   const instancey =
-    used && (instanceMethod || pascalRead || isA || getPlayerFrom ||
+    used && (directInstanceMethod || pascalRead || isA || getPlayerFrom ||
       has(`typeof\\s*\\(\\s*${ID}\\s*\\)\\s*[=~]=\\s*["']Instance`) ||
       INSTANCE_NAME.test(name)) && !vector;
   const instanceReadLine = instancey ? firstLine(mlines, new RegExp(`${ID}\\s*[.:]`)) : undefined;

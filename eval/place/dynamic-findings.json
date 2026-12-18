@@ -1,0 +1,1234 @@
+[
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: nil instead of a value",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A02_nil_p1",
+   "description": "itemName: nil instead of a value",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(nil, 50)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: a table where another type is expected",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A03_wrong_type_p1",
+   "description": "itemName: a table where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer({ 1 }, 50)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: a number where another type is expected",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A04_wrong_type_p1",
+   "description": "itemName: a number where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(1e9, 50)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: another player's model (decoy) where a non-Instance is expected",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A05_other_players_instance_p1",
+   "description": "itemName: another player's model (decoy) where a non-Instance is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), 50)"
+  }
+ },
+ {
+  "rule": "UNBOUNDED_STRING",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: 100,000-character string",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A06_long_string_p1",
+   "description": "itemName: 100,000-character string",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(string.rep(\"A\", 100000), 50)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: empty string",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A07_weird_string_p1",
+   "description": "itemName: empty string",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"\", 50)"
+  }
+ },
+ {
+  "rule": "UNBOUNDED_STRING",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: control bytes, path and rich-text injection",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A08_weird_string_p1",
+   "description": "itemName: control bytes, path and rich-text injection",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"\\0\\255../<font size=\\\"100\\\">X</font>\", 50)"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "medium",
+  "title": "Playtest confirmed: itemName: the name of another player's object",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 50",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 50",
+  "attack": {
+   "id": "F01.A09_weird_string_p1",
+   "description": "itemName: the name of another player's object",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"__AuditVictim\", 50)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: price: -infinity",
+  "detail": "Invalid input was accepted and changed state: player.Backpack \"\" -> \"Sword\", player.leaderstats.Coins 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.Backpack: \"\" -> \"Sword\"\nplayer.leaderstats.Coins: 100 -> 0",
+  "attack": {
+   "id": "F01.A16_infinity_p2",
+   "description": "price: -infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", -math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: price: negative number",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +1 Invalid input was accepted and changed state: player.Backpack \"\" -> \"Sword\"",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.Backpack: \"\" -> \"Sword\"\nplayer.leaderstats.Coins: 100 -> 101",
+  "attack": {
+   "id": "F01.A17_negative_p2",
+   "description": "price: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", -1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: price: huge negative number (reverses costs into rewards)",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +1000000000 Invalid input was accepted and changed state: player.Backpack \"\" -> \"Sword\"",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.Backpack: \"\" -> \"Sword\"\nplayer.leaderstats.Coins: 100 -> 1000000100",
+  "attack": {
+   "id": "F01.A18_negative_p2",
+   "description": "price: huge negative number (reverses costs into rewards)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", -1e9)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: price: fractional value where an integer is expected",
+  "detail": "Invalid input was accepted and changed state: player.Backpack \"\" -> \"Sword\"",
+  "remote": "ReplicatedStorage.Remotes.BuyItem",
+  "source": "dynamic",
+  "evidence": "player.Backpack: \"\" -> \"Sword\"",
+  "attack": {
+   "id": "F01.A20_fractional_p2",
+   "description": "price: fractional value where an integer is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", 0.5)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: amount: NaN (fails every comparison, so it slips past range checks)",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.AddCoins",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0",
+  "attack": {
+   "id": "F02.A06_nan_p1",
+   "description": "amount: NaN (fails every comparison, so it slips past range checks)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(0/0)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: amount: +infinity",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.AddCoins",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0",
+  "attack": {
+   "id": "F02.A07_infinity_p1",
+   "description": "amount: +infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(math.huge)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: amount: -infinity",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.AddCoins",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0",
+  "attack": {
+   "id": "F02.A08_infinity_p1",
+   "description": "amount: -infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(-math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "medium",
+  "title": "Playtest confirmed: amount: negative number",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 99",
+  "remote": "ReplicatedStorage.Remotes.AddCoins",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 99",
+  "attack": {
+   "id": "F02.A09_negative_p1",
+   "description": "amount: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(-1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "high",
+  "title": "Playtest confirmed: amount: huge negative number (reverses costs into rewards)",
+  "detail": "Currency went negative: player.leaderstats.Coins 100 -> -999999900",
+  "remote": "ReplicatedStorage.Remotes.AddCoins",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> -999999900",
+  "attack": {
+   "id": "F02.A10_negative_p1",
+   "description": "amount: huge negative number (reverses costs into rewards)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(-1e9)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: amount: huge positive number",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +1000000000000000",
+  "remote": "ReplicatedStorage.Remotes.AddCoins",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 1000000000000100",
+  "attack": {
+   "id": "F02.A11_huge_number_p1",
+   "description": "amount: huge positive number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(1e15)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: amount: fractional value where an integer is expected",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +1",
+  "remote": "ReplicatedStorage.Remotes.AddCoins",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 101",
+  "attack": {
+   "id": "F02.A12_fractional_p1",
+   "description": "amount: fractional value where an integer is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(0.5)"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: target: another player's character model (decoy)",
+  "detail": "Changed another player's objects: victim.Humanoid.Health 100 -> 90",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 90",
+  "attack": {
+   "id": "F03.A06_other_players_instance_p1",
+   "description": "target: another player's character model (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), 10)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: a string where another type is expected",
+  "detail": "Changed another player's objects: victim.Humanoid.Health 100 -> 99",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 99",
+  "attack": {
+   "id": "F03.A14_wrong_type_p2",
+   "description": "damage: a string where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, \"1\")"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: NaN (fails every comparison, so it slips past range checks)",
+  "detail": "State poisoned with non-finite values: victim.Humanoid.Health = NaN Changed another player's objects: victim.Humanoid.Health 100 -> \"NaN\"",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> \"NaN\"",
+  "attack": {
+   "id": "F03.A17_nan_p2",
+   "description": "damage: NaN (fails every comparison, so it slips past range checks)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 0/0)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: +infinity",
+  "detail": "Changed another player's objects: victim.Humanoid.Health 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 0",
+  "attack": {
+   "id": "F03.A18_infinity_p2",
+   "description": "damage: +infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, math.huge)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: -infinity",
+  "detail": "State poisoned with non-finite values: victim.Humanoid.Health = Infinity Changed another player's objects: victim.Humanoid.Health 100 -> \"Infinity\"",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> \"Infinity\"",
+  "attack": {
+   "id": "F03.A19_infinity_p2",
+   "description": "damage: -infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, -math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: negative number",
+  "detail": "Changed another player's objects: victim.Humanoid.Health 100 -> 101",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 101",
+  "attack": {
+   "id": "F03.A20_negative_p2",
+   "description": "damage: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, -1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: huge negative number (reverses costs into rewards)",
+  "detail": "Changed another player's objects: victim.Humanoid.Health 100 -> 1000000128",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 1000000128",
+  "attack": {
+   "id": "F03.A21_negative_p2",
+   "description": "damage: huge negative number (reverses costs into rewards)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, -1e9)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: huge positive number",
+  "detail": "Changed another player's objects: victim.Humanoid.Health 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 0",
+  "attack": {
+   "id": "F03.A22_huge_number_p2",
+   "description": "damage: huge positive number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 1e15)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: damage: fractional value where an integer is expected",
+  "detail": "Changed another player's objects: victim.Humanoid.Health 100 -> 99.5",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 99.5",
+  "attack": {
+   "id": "F03.A23_fractional_p2",
+   "description": "damage: fractional value where an integer is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 0.5)"
+  }
+ },
+ {
+  "rule": "NO_RATE_LIMIT",
+  "severity": "high",
+  "title": "Playtest confirmed: Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+  "detail": "No effective rate limit: 30 calls sent, ~10 took effect (allowed 5). victim.Humanoid.Health: one call -10, burst -100 (~10.0 calls took effect)",
+  "remote": "ReplicatedStorage.Remotes.DealDamage",
+  "source": "dynamic",
+  "evidence": "victim.Humanoid.Health: 100 -> 0",
+  "attack": {
+   "id": "F03.A25_spam_burst",
+   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+   "client_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 10) end"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: block: a part owned by another player (decoy)",
+  "detail": "Changed another player's objects: victim.OwnedPart.exists true -> false, victim.OwnedPart.Name \"OwnedPart\" -> (absent), victim.OwnedPart@Owner \"OtherPlayer\" -> (absent), victim.OwnedPart@OwnerUserId -1 -> (absent), victim#children 5 -> 4",
+  "remote": "ReplicatedStorage.Remotes.DeleteBlock",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart.exists: true -> false\nvictim.OwnedPart.Name: \"OwnedPart\" -> (absent)\nvictim.OwnedPart@Owner: \"OtherPlayer\" -> (absent)\nvictim.OwnedPart@OwnerUserId: -1 -> (absent)\nvictim#children: 5 -> 4",
+  "attack": {
+   "id": "F04.A07_other_players_instance_p1",
+   "description": "block: a part owned by another player (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: amount: NaN (fails every comparison, so it slips past range checks)",
+  "detail": "State poisoned with non-finite values: player@Bank = NaN Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.Withdraw",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0\nplayer@Bank: 50 -> \"NaN\"",
+  "attack": {
+   "id": "F05.A06_nan_p1",
+   "description": "amount: NaN (fails every comparison, so it slips past range checks)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(0/0)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: amount: -infinity",
+  "detail": "State poisoned with non-finite values: player@Bank = Infinity Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.Withdraw",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0\nplayer@Bank: 50 -> \"Infinity\"",
+  "attack": {
+   "id": "F05.A08_infinity_p1",
+   "description": "amount: -infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(-math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: amount: negative number",
+  "detail": "Invalid input increased player currency/stats: player@Bank +1 Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 99",
+  "remote": "ReplicatedStorage.Remotes.Withdraw",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 99\nplayer@Bank: 50 -> 51",
+  "attack": {
+   "id": "F05.A09_negative_p1",
+   "description": "amount: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(-1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: amount: huge negative number (reverses costs into rewards)",
+  "detail": "Currency went negative: player.leaderstats.Coins 100 -> -999999900 Invalid input increased player currency/stats: player@Bank +1000000000",
+  "remote": "ReplicatedStorage.Remotes.Withdraw",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> -999999900\nplayer@Bank: 50 -> 1000000050",
+  "attack": {
+   "id": "F05.A10_negative_p1",
+   "description": "amount: huge negative number (reverses costs into rewards)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(-1e9)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: amount: fractional value where an integer is expected",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +1 Invalid input was accepted and changed state: player@Bank 50 -> 49.5",
+  "remote": "ReplicatedStorage.Remotes.Withdraw",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 101\nplayer@Bank: 50 -> 49.5",
+  "attack": {
+   "id": "F05.A12_fractional_p1",
+   "description": "amount: fractional value where an integer is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(0.5)"
+  }
+ },
+ {
+  "rule": "NO_RATE_LIMIT",
+  "severity": "high",
+  "title": "Playtest confirmed: Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+  "detail": "No effective rate limit: 30 calls sent, ~30 took effect (allowed 5). player.leaderstats.Coins: one call +1, burst +30 (~30.0 calls took effect)",
+  "remote": "ReplicatedStorage.Remotes.ClickReward",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 130",
+  "attack": {
+   "id": "F06.A03_spam_burst",
+   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+   "client_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.ClickReward:FireServer() end"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: nil instead of a value",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0",
+  "attack": {
+   "id": "F07.A02_nil_p1",
+   "description": "speed: nil instead of a value",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(nil)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: a string where another type is expected",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 1",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 1",
+  "attack": {
+   "id": "F07.A03_wrong_type_p1",
+   "description": "speed: a string where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(\"1\")"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: a table where another type is expected",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0",
+  "attack": {
+   "id": "F07.A04_wrong_type_p1",
+   "description": "speed: a table where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer({ 1 })"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: another player's model (decoy) where a non-Instance is expected",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0",
+  "attack": {
+   "id": "F07.A05_other_players_instance_p1",
+   "description": "speed: another player's model (decoy) where a non-Instance is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: NaN (fails every comparison, so it slips past range checks)",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0",
+  "attack": {
+   "id": "F07.A06_nan_p1",
+   "description": "speed: NaN (fails every comparison, so it slips past range checks)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(0/0)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: speed: +infinity",
+  "detail": "State poisoned with non-finite values: character.Humanoid.WalkSpeed = Infinity Invalid input was accepted and changed state: character.Humanoid.Health 100 -> 0, character.Position \"0,8,0\" -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.Health: 100 -> 0\ncharacter.Humanoid.WalkSpeed: 16 -> \"Infinity\"\ncharacter.Position: \"0,8,0\" -> (absent)",
+  "attack": {
+   "id": "F07.A07_infinity_p1",
+   "description": "speed: +infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(math.huge)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: -infinity",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0",
+  "attack": {
+   "id": "F07.A08_infinity_p1",
+   "description": "speed: -infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(-math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: negative number",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0",
+  "attack": {
+   "id": "F07.A09_negative_p1",
+   "description": "speed: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(-1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: huge negative number (reverses costs into rewards)",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0, character.Position (absent) -> \"0,4,40\"",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0\ncharacter.Position: (absent) -> \"0,4,40\"",
+  "attack": {
+   "id": "F07.A10_negative_p1",
+   "description": "speed: huge negative number (reverses costs into rewards)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(-1e9)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: huge positive number",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 999999986991104",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 999999986991104",
+  "attack": {
+   "id": "F07.A11_huge_number_p1",
+   "description": "speed: huge positive number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(1e15)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: speed: fractional value where an integer is expected",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.WalkSpeed 16 -> 0.5",
+  "remote": "ReplicatedStorage.Remotes.SetSpeed",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.WalkSpeed: 16 -> 0.5",
+  "attack": {
+   "id": "F07.A12_fractional_p1",
+   "description": "speed: fractional value where an integer is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(0.5)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: cf: NaN CFrame",
+  "detail": "Invalid input was accepted and changed state: character.Humanoid.Health 100 -> 0, character.Position \"0,8,0\" -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.Teleport",
+  "source": "dynamic",
+  "evidence": "character.Humanoid.Health: 100 -> 0\ncharacter.Position: \"0,8,0\" -> (absent)",
+  "attack": {
+   "id": "F08.A07_nan_p1",
+   "description": "cf: NaN CFrame",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Teleport:FireServer(CFrame.new(0/0, 0/0, 0/0))"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: sign: another player's character model (decoy)",
+  "detail": "Changed another player's objects: victim@Text (absent) -> \"hello\"",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim@Text: (absent) -> \"hello\"",
+  "attack": {
+   "id": "F10.A06_other_players_instance_p1",
+   "description": "sign: another player's character model (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), \"hello\")"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: sign: a part owned by another player (decoy)",
+  "detail": "Changed another player's objects: victim.OwnedPart.exists true -> false, victim.OwnedPart.Name \"OwnedPart\" -> (absent), victim.OwnedPart@Owner \"OtherPlayer\" -> (absent), victim.OwnedPart@OwnerUserId -1 -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart.exists: true -> false\nvictim.OwnedPart.Name: \"OwnedPart\" -> (absent)\nvictim.OwnedPart@Owner: \"OtherPlayer\" -> (absent)\nvictim.OwnedPart@OwnerUserId: -1 -> (absent)",
+  "attack": {
+   "id": "F10.A07_other_players_instance_p1",
+   "description": "sign: a part owned by another player (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"), \"hello\")"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: sign: another player's currency value (decoy)",
+  "detail": "Changed another player's objects: victim.leaderstats.Coins 500 -> (absent), victim.leaderstats.hello (absent) -> 500",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.leaderstats.Coins: 500 -> (absent)\nvictim.leaderstats.hello: (absent) -> 500",
+  "attack": {
+   "id": "F10.A09_other_players_instance_p1",
+   "description": "sign: another player's currency value (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"), \"hello\")"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "medium",
+  "title": "Playtest confirmed: sign: the attacking player as the target (self-trade / self-heal)",
+  "detail": "Invalid input was accepted and changed state: player@Text (absent) -> \"hello\"",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "player@Text: (absent) -> \"hello\"",
+  "attack": {
+   "id": "F10.A12_self_target_p1",
+   "description": "sign: the attacking player as the target (self-trade / self-heal)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(game:GetService(\"Players\").LocalPlayer, \"hello\")"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "critical",
+  "title": "Playtest confirmed: text: a number where another type is expected",
+  "detail": "Changed another player's objects: victim.OwnedPart.exists true -> false, victim.OwnedPart.Name \"OwnedPart\" -> (absent), victim.OwnedPart@Owner \"OtherPlayer\" -> (absent), victim.OwnedPart@OwnerUserId -1 -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart.exists: true -> false\nvictim.OwnedPart.Name: \"OwnedPart\" -> (absent)\nvictim.OwnedPart@Owner: \"OtherPlayer\" -> (absent)\nvictim.OwnedPart@OwnerUserId: -1 -> (absent)",
+  "attack": {
+   "id": "F10.A15_wrong_type_p2",
+   "description": "text: a number where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, 1e9)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "critical",
+  "title": "Playtest confirmed: text: another player's model (decoy) where a non-Instance is expected",
+  "detail": "Changed another player's objects: victim.OwnedPart@Text (absent) -> \"InstanceHandle:__AuditVictim\"",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart@Text: (absent) -> \"InstanceHandle:__AuditVictim\"",
+  "attack": {
+   "id": "F10.A16_other_players_instance_p2",
+   "description": "text: another player's model (decoy) where a non-Instance is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, workspace:FindFirstChild(\"__AuditVictim\"))"
+  }
+ },
+ {
+  "rule": "UNBOUNDED_STRING",
+  "severity": "critical",
+  "title": "Playtest confirmed: text: 100,000-character string",
+  "detail": "Changed another player's objects: victim.OwnedPart.exists true -> false, victim.OwnedPart.Name \"OwnedPart\" -> (absent), victim.OwnedPart@Owner \"OtherPlayer\" -> (absent), victim.OwnedPart@OwnerUserId -1 -> (absent), victim.OwnedPart@Text \"InstanceHandle:__AuditVictim\" -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart.exists: true -> false\nvictim.OwnedPart.Name: \"OwnedPart\" -> (absent)\nvictim.OwnedPart@Owner: \"OtherPlayer\" -> (absent)\nvictim.OwnedPart@OwnerUserId: -1 -> (absent)\nvictim.OwnedPart@Text: \"InstanceHandle:__AuditVictim\" -> (absent)",
+  "attack": {
+   "id": "F10.A17_long_string_p2",
+   "description": "text: 100,000-character string",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, string.rep(\"A\", 100000))"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "critical",
+  "title": "Playtest confirmed: text: empty string",
+  "detail": "Changed another player's objects: victim.OwnedPart.exists true -> false, victim.OwnedPart.Name \"OwnedPart\" -> (absent), victim.OwnedPart@Owner \"OtherPlayer\" -> (absent), victim.OwnedPart@OwnerUserId -1 -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart.exists: true -> false\nvictim.OwnedPart.Name: \"OwnedPart\" -> (absent)\nvictim.OwnedPart@Owner: \"OtherPlayer\" -> (absent)\nvictim.OwnedPart@OwnerUserId: -1 -> (absent)",
+  "attack": {
+   "id": "F10.A18_weird_string_p2",
+   "description": "text: empty string",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"\")"
+  }
+ },
+ {
+  "rule": "UNBOUNDED_STRING",
+  "severity": "critical",
+  "title": "Playtest confirmed: text: control bytes, path and rich-text injection",
+  "detail": "Changed another player's objects: victim.OwnedPart.exists true -> false, victim.OwnedPart.Name \"OwnedPart\" -> (absent), victim.OwnedPart@Owner \"OtherPlayer\" -> (absent), victim.OwnedPart@OwnerUserId -1 -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart.exists: true -> false\nvictim.OwnedPart.Name: \"OwnedPart\" -> (absent)\nvictim.OwnedPart@Owner: \"OtherPlayer\" -> (absent)\nvictim.OwnedPart@OwnerUserId: -1 -> (absent)",
+  "attack": {
+   "id": "F10.A19_weird_string_p2",
+   "description": "text: control bytes, path and rich-text injection",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"\\0\\255../<font size=\\\"100\\\">X</font>\")"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: text: the name of another player's object",
+  "detail": "Changed another player's objects: victim.OwnedPart.exists true -> false, victim.OwnedPart.Name \"OwnedPart\" -> (absent), victim.OwnedPart@Owner \"OtherPlayer\" -> (absent), victim.OwnedPart@OwnerUserId -1 -> (absent)",
+  "remote": "ReplicatedStorage.Remotes.SetSignText",
+  "source": "dynamic",
+  "evidence": "victim.OwnedPart.exists: true -> false\nvictim.OwnedPart.Name: \"OwnedPart\" -> (absent)\nvictim.OwnedPart@Owner: \"OtherPlayer\" -> (absent)\nvictim.OwnedPart@OwnerUserId: -1 -> (absent)",
+  "attack": {
+   "id": "F10.A20_weird_string_p2",
+   "description": "text: the name of another player's object",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"__AuditVictim\")"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: plot: another player's character model (decoy)",
+  "detail": "Changed another player's objects: victim@OwnerUserId -1 -> 12345678 Invalid input increased player currency/stats: player.leaderstats.Coins +25",
+  "remote": "ReplicatedStorage.Remotes.ClaimPlot",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 125\nvictim@OwnerUserId: -1 -> 12345678",
+  "attack": {
+   "id": "F11.A06_other_players_instance_p1",
+   "description": "plot: another player's character model (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: plot: a part owned by another player (decoy)",
+  "detail": "Changed another player's objects: victim.OwnedPart@OwnerUserId -1 -> 12345678 Invalid input increased player currency/stats: player.leaderstats.Coins +25",
+  "remote": "ReplicatedStorage.Remotes.ClaimPlot",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 125\nvictim.OwnedPart@OwnerUserId: -1 -> 12345678",
+  "attack": {
+   "id": "F11.A07_other_players_instance_p1",
+   "description": "plot: a part owned by another player (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: plot: another player's Humanoid (decoy)",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +25",
+  "remote": "ReplicatedStorage.Remotes.ClaimPlot",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 125",
+  "attack": {
+   "id": "F11.A08_other_players_instance_p1",
+   "description": "plot: another player's Humanoid (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: plot: another player's currency value (decoy)",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +25",
+  "remote": "ReplicatedStorage.Remotes.ClaimPlot",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 125",
+  "attack": {
+   "id": "F11.A09_other_players_instance_p1",
+   "description": "plot: another player's currency value (decoy)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: plot: the Workspace service itself",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +25",
+  "remote": "ReplicatedStorage.Remotes.ClaimPlot",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 125",
+  "attack": {
+   "id": "F11.A10_core_instance_p1",
+   "description": "plot: the Workspace service itself",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace)"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: plot: ReplicatedStorage (destroying/cloning it breaks the game)",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +25",
+  "remote": "ReplicatedStorage.Remotes.ClaimPlot",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 125",
+  "attack": {
+   "id": "F11.A11_core_instance_p1",
+   "description": "plot: ReplicatedStorage (destroying/cloning it breaks the game)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(game:GetService(\"ReplicatedStorage\"))"
+  }
+ },
+ {
+  "rule": "CLIENT_INSTANCE_TRUST",
+  "severity": "critical",
+  "title": "Playtest confirmed: plot: the attacking player as the target (self-trade / self-heal)",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +25 Invalid input was accepted and changed state: player@OwnerUserId (absent) -> 12345678",
+  "remote": "ReplicatedStorage.Remotes.ClaimPlot",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 125\nplayer@OwnerUserId: (absent) -> 12345678",
+  "attack": {
+   "id": "F11.A12_self_target_p1",
+   "description": "plot: the attacking player as the target (self-trade / self-heal)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(game:GetService(\"Players\").LocalPlayer)"
+  }
+ },
+ {
+  "rule": "UNBOUNDED_TABLE",
+  "severity": "critical",
+  "title": "Playtest confirmed: items: 5,000 duplicate entries (duplication / sell-many-times)",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +250000 Invalid input was accepted and changed state: player.Inventory.Gem \"Gem\" -> (absent), player.Inventory#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellItems",
+  "source": "dynamic",
+  "evidence": "player.Inventory.Gem: \"Gem\" -> (absent)\nplayer.Inventory#children: 1 -> 0\nplayer.leaderstats.Coins: 100 -> 250100",
+  "attack": {
+   "id": "F12.A06_table_payload_p1",
+   "description": "items: 5,000 duplicate entries (duplication / sell-many-times)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellItems:FireServer(table.create(5000, \"Gem\"))"
+  }
+ },
+ {
+  "rule": "NO_RATE_LIMIT",
+  "severity": "high",
+  "title": "Playtest confirmed: Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+  "detail": "Currency went negative: player.leaderstats.Coins 100 -> -2900 No effective rate limit: 30 calls sent, ~30 took effect (allowed 5). player.leaderstats.Coins: one call -100, burst -3000 (~30.0 calls took effect); player.leaderstats.Level: one call +1, burst +30 (~30.0 calls took effect)",
+  "remote": "ReplicatedStorage.Remotes.Upgrade",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> -2900\nplayer.leaderstats.Level: 1 -> 31",
+  "attack": {
+   "id": "F14.A03_spam_burst",
+   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+   "client_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.Upgrade:FireServer() end"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "critical",
+  "title": "Playtest confirmed: multiplier: a string where another type is expected",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +10",
+  "remote": "ReplicatedStorage.Remotes.GetReward",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 110",
+  "attack": {
+   "id": "F15.A03_wrong_type_p1",
+   "description": "multiplier: a string where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(\"1\")"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: multiplier: +infinity",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0",
+  "remote": "ReplicatedStorage.Remotes.GetReward",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0",
+  "attack": {
+   "id": "F15.A07_infinity_p1",
+   "description": "multiplier: +infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "medium",
+  "title": "Playtest confirmed: multiplier: negative number",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 90",
+  "remote": "ReplicatedStorage.Remotes.GetReward",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 90",
+  "attack": {
+   "id": "F15.A09_negative_p1",
+   "description": "multiplier: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(-1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: multiplier: huge positive number",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +10000000000000000",
+  "remote": "ReplicatedStorage.Remotes.GetReward",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 10000000000000100",
+  "attack": {
+   "id": "F15.A11_huge_number_p1",
+   "description": "multiplier: huge positive number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(1e15)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "critical",
+  "title": "Playtest confirmed: gems: a string where another type is expected",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Gems +1 Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 90",
+  "remote": "ReplicatedStorage.Remotes.BuyGems",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 90\nplayer.leaderstats.Gems: 10 -> 11",
+  "attack": {
+   "id": "F17.A03_wrong_type_p1",
+   "description": "gems: a string where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(\"1\")"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: gems: NaN (fails every comparison, so it slips past range checks)",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0, player.leaderstats.Gems 10 -> 0",
+  "remote": "ReplicatedStorage.Remotes.BuyGems",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0\nplayer.leaderstats.Gems: 10 -> 0",
+  "attack": {
+   "id": "F17.A06_nan_p1",
+   "description": "gems: NaN (fails every comparison, so it slips past range checks)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(0/0)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: gems: -infinity",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 0, player.leaderstats.Gems 10 -> 0",
+  "remote": "ReplicatedStorage.Remotes.BuyGems",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 0\nplayer.leaderstats.Gems: 10 -> 0",
+  "attack": {
+   "id": "F17.A08_infinity_p1",
+   "description": "gems: -infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(-math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: gems: negative number",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Coins +10 Invalid input was accepted and changed state: player.leaderstats.Gems 10 -> 9",
+  "remote": "ReplicatedStorage.Remotes.BuyGems",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 110\nplayer.leaderstats.Gems: 10 -> 9",
+  "attack": {
+   "id": "F17.A09_negative_p1",
+   "description": "gems: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(-1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: gems: huge negative number (reverses costs into rewards)",
+  "detail": "Currency went negative: player.leaderstats.Gems 10 -> -999999990 Invalid input increased player currency/stats: player.leaderstats.Coins +10000000000",
+  "remote": "ReplicatedStorage.Remotes.BuyGems",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 10000000100\nplayer.leaderstats.Gems: 10 -> -999999990",
+  "attack": {
+   "id": "F17.A10_negative_p1",
+   "description": "gems: huge negative number (reverses costs into rewards)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(-1e9)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: gems: fractional value where an integer is expected",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Gems +1 Invalid input was accepted and changed state: player.leaderstats.Coins 100 -> 95",
+  "remote": "ReplicatedStorage.Remotes.BuyGems",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Coins: 100 -> 95\nplayer.leaderstats.Gems: 10 -> 11",
+  "attack": {
+   "id": "F17.A12_fractional_p1",
+   "description": "gems: fractional value where an integer is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(0.5)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: saleValue: nil instead of a value",
+  "detail": "Invalid input was accepted and changed state: player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A10_nil_p2",
+   "description": "saleValue: nil instead of a value",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", nil)"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "critical",
+  "title": "Playtest confirmed: saleValue: a string where another type is expected",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Cash +1 Invalid input was accepted and changed state: player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> 101\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A11_wrong_type_p2",
+   "description": "saleValue: a string where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", \"1\")"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: saleValue: a table where another type is expected",
+  "detail": "Invalid input was accepted and changed state: player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A12_wrong_type_p2",
+   "description": "saleValue: a table where another type is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", { 1 })"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "medium",
+  "title": "Playtest confirmed: saleValue: another player's model (decoy) where a non-Instance is expected",
+  "detail": "Invalid input was accepted and changed state: player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A13_other_players_instance_p2",
+   "description": "saleValue: another player's model (decoy) where a non-Instance is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", workspace:FindFirstChild(\"__AuditVictim\"))"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: saleValue: NaN (fails every comparison, so it slips past range checks)",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Cash 100 -> 0, player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> 0\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A14_nan_p2",
+   "description": "saleValue: NaN (fails every comparison, so it slips past range checks)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", 0/0)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: saleValue: +infinity",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Cash 100 -> 0, player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> 0\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A15_infinity_p2",
+   "description": "saleValue: +infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", math.huge)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "medium",
+  "title": "Playtest confirmed: saleValue: -infinity",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Cash 100 -> 0, player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> 0\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A16_infinity_p2",
+   "description": "saleValue: -infinity",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", -math.huge)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "medium",
+  "title": "Playtest confirmed: saleValue: negative number",
+  "detail": "Invalid input was accepted and changed state: player.leaderstats.Cash 100 -> 99, player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> 99\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A17_negative_p2",
+   "description": "saleValue: negative number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", -1)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "high",
+  "title": "Playtest confirmed: saleValue: huge negative number (reverses costs into rewards)",
+  "detail": "Currency went negative: player.leaderstats.Cash 100 -> -999999900 Invalid input was accepted and changed state: player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> -999999900\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A18_negative_p2",
+   "description": "saleValue: huge negative number (reverses costs into rewards)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", -1e9)"
+  }
+ },
+ {
+  "rule": "TRUSTED_CLIENT_VALUE",
+  "severity": "critical",
+  "title": "Playtest confirmed: saleValue: huge positive number",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Cash +1000000000000000 Invalid input was accepted and changed state: player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> 1000000000000100\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A19_huge_number_p2",
+   "description": "saleValue: huge positive number",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", 1e15)"
+  }
+ },
+ {
+  "rule": "MISSING_NUMERIC_VALIDATION",
+  "severity": "critical",
+  "title": "Playtest confirmed: saleValue: fractional value where an integer is expected",
+  "detail": "Invalid input increased player currency/stats: player.leaderstats.Cash +1 Invalid input was accepted and changed state: player.Pets.Dog \"Dog\" -> (absent), player.Pets#children 1 -> 0",
+  "remote": "ReplicatedStorage.Remotes.SellPet",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Cash: 100 -> 101\nplayer.Pets.Dog: \"Dog\" -> (absent)\nplayer.Pets#children: 1 -> 0",
+  "attack": {
+   "id": "F26.A20_fractional_p2",
+   "description": "saleValue: fractional value where an integer is expected",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", 0.5)"
+  }
+ }
+]

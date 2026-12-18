@@ -42,7 +42,12 @@ const RESOLVER = `local function resolveRemote(path: string): Instance?
 	return nil
 end`;
 
-export function serverProbeScript(o: { remotePath: string; remoteKind: string; watch: string[] }): string {
+export interface ProbeRemote {
+  path: string;
+  kind: string;
+}
+
+export function serverProbeScript(o: { remotes: ProbeRemote[]; watch: string[] }): string {
   return `--!nonstrict
 -- rbx-remote-audit SERVER PROBE. Run with execute_luau datamodel_type="Server" during a playtest.
 -- Creates a decoy "other player", a marker remote, and records state before/after each attack.
@@ -53,8 +58,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local HttpService = game:GetService("HttpService")
 
-local REMOTE_PATH = ${lstr(o.remotePath)}
-local REMOTE_KIND = ${lstr(o.remoteKind)}
+local REMOTES = { ${o.remotes.map((r) => `{ path = ${lstr(r.path)}, kind = ${lstr(r.kind)} }`).join(", ")} }
 local WATCH = { ${o.watch.map(lstr).join(", ")} }
 
 ${RESOLVER}
@@ -69,8 +73,12 @@ end
 local oldResults = ServerStorage:FindFirstChild("${RESULTS}")
 if oldResults then oldResults:Destroy() end
 
-local remote = resolveRemote(REMOTE_PATH)
-assert(remote, "rbx-remote-audit: remote not found: " .. REMOTE_PATH)
+local resolved = {}
+for _, r in REMOTES do
+	local inst = resolveRemote(r.path)
+	assert(inst, "rbx-remote-audit: remote not found: " .. r.path)
+	resolved[r.path] = inst
+end
 
 local connections = {}
 local stop = Instance.new("BindableEvent")
@@ -116,7 +124,9 @@ local function buildDecoy(): Model
 	local base = CFrame.new(0, 3, 0)
 	local p = Players:GetPlayers()[1]
 	local myRoot = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-	if myRoot then base = myRoot.CFrame * CFrame.new(6, 0, 0) end
+	if myRoot and myRoot.Position == myRoot.Position and myRoot.Position.Magnitude < 2000 then
+		base = myRoot.CFrame * CFrame.new(6, 0, 0)
+	end
 	root.CFrame = base
 	head.CFrame = base * CFrame.new(0, 1.5, 0)
 	owned.CFrame = base * CFrame.new(0, -2, 4)
@@ -124,6 +134,18 @@ local function buildDecoy(): Model
 	return m
 end
 local decoy = buildDecoy()
+
+-- rebuild the decoy if an earlier attack damaged it, so every attack starts clean
+local function ensureDecoy()
+	local ok = decoy.Parent == workspace
+	local hum = decoy:FindFirstChildOfClass("Humanoid")
+	local owned = decoy:FindFirstChild("OwnedPart")
+	local ls = decoy:FindFirstChild("leaderstats")
+	local coins = ls and ls:FindFirstChild("Coins")
+	if not (ok and hum and hum.Health == 100 and owned and owned.Parent == decoy and coins and coins.Value == 500 and owned:GetAttribute("OwnerUserId") == -1 and decoy.Name == "${DECOY}" and owned.Name == "OwnedPart") then
+		decoy = buildDecoy()
+	end
+end
 
 local function enc(v: any): any
 	local t = typeof(v)
@@ -133,8 +155,13 @@ local function enc(v: any): any
 		if v == -math.huge then return "-Infinity" end
 		return v
 	elseif t == "string" then
-		if #v > 80 then return string.sub(v, 1, 80) .. "...(len " .. #v .. ")" end
-		return v
+		local out = v
+		if #out > 80 then out = string.sub(out, 1, 80) .. "...(len " .. #v .. ")" end
+		-- JSONEncode rejects invalid UTF-8 and control bytes: escape them
+		if utf8.len(out) == nil or string.find(out, "%c") then
+			out = string.gsub(out, "[%c\\128-\\255]", function(c) return string.format("\\\\x%02X", string.byte(c)) end)
+		end
+		return out
 	elseif t == "boolean" or v == nil then
 		return v
 	elseif t == "Vector3" then
@@ -233,6 +260,24 @@ local function snapshot(player: Player)
 	return out
 end
 
+local function diff(before, after)
+	local b, a = {}, {}
+	for k, v in before do
+		local nv = after[k]
+		if nv ~= v then
+			b[k] = v
+			a[k] = if nv == nil then "<absent>" else nv
+		end
+	end
+	for k, v in after do
+		if before[k] == nil then
+			b[k] = "<absent>"
+			a[k] = v
+		end
+	end
+	return b, a
+end
+
 local results = {}
 local current = nil
 local resultsValue = Instance.new("StringValue")
@@ -240,12 +285,17 @@ resultsValue.Name = "${RESULTS}"
 resultsValue.Parent = ServerStorage
 
 local function store()
-	resultsValue.Value = HttpService:JSONEncode({
-		version = 1,
-		remote = REMOTE_PATH,
-		remote_kind = REMOTE_KIND,
+	local ok, json = pcall(HttpService.JSONEncode, HttpService, {
+		version = 2,
+		remote = REMOTES[1] and REMOTES[1].path or "",
+		remotes = REMOTES,
 		attacks = results,
 	})
+	if ok then
+		resultsValue.Value = json
+	else
+		warn("rbx-remote-audit: could not encode results: " .. tostring(json))
+	end
 end
 store()
 
@@ -253,26 +303,42 @@ local marker = Instance.new("RemoteEvent")
 marker.Name = "${MARKER}"
 marker.Parent = ReplicatedStorage
 
-if remote:IsA("RemoteEvent") or remote:IsA("UnreliableRemoteEvent") then
-	table.insert(connections, (remote :: RemoteEvent).OnServerEvent:Connect(function(plr, ...)
-		if not current or current.player ~= plr then return end
-		current.received += 1
-		if #current.samples < 3 then
-			local n = select("#", ...)
-			local args = { ... }
-			local sample = { n = n }
-			for i = 1, math.min(n, 6) do sample["arg" .. i] = enc(args[i]) end
-			table.insert(current.samples, sample)
-		end
-	end))
+for path, remote in resolved do
+	if remote:IsA("RemoteEvent") or remote:IsA("UnreliableRemoteEvent") then
+		table.insert(connections, (remote :: RemoteEvent).OnServerEvent:Connect(function(plr, ...)
+			if not current or current.player ~= plr or current.remote ~= path then return end
+			current.received += 1
+			if #current.samples < 2 then
+				local n = select("#", ...)
+				local args = { ... }
+				local sample = { n = n }
+				for i = 1, math.min(n, 6) do sample["arg" .. i] = enc(args[i]) end
+				table.insert(current.samples, sample)
+			end
+		end))
+	end
 end
+
+-- optional: a test place can provide ServerStorage.__AuditReset (BindableFunction(player, "attack" | "remote"))
+-- to restore the player's state before each attack and between remotes
+local resetHook = ServerStorage:FindFirstChild("__AuditReset")
 
 table.insert(connections, marker.OnServerEvent:Connect(function(plr, op, id, meta)
 	if typeof(op) ~= "string" or typeof(id) ~= "string" then return end
 	if typeof(meta) ~= "table" then meta = {} end
-	if op == "begin" then
+	if op == "reset" then
+		if resetHook and resetHook:IsA("BindableFunction") then
+			pcall(function() resetHook:Invoke(plr, "remote") end)
+		end
+		decoy = buildDecoy()
+	elseif op == "begin" then
+		if resetHook and resetHook:IsA("BindableFunction") then
+			pcall(function() resetHook:Invoke(plr, "attack") end)
+		end
+		ensureDecoy()
 		current = {
 			id = id,
+			remote = meta.remote,
 			player = plr,
 			meta = meta,
 			received = 0,
@@ -281,11 +347,17 @@ table.insert(connections, marker.OnServerEvent:Connect(function(plr, op, id, met
 			t = os.clock(),
 		}
 	elseif op == "end" and current and current.id == id then
-		task.wait(0.1)
+		-- Snapshot at once, without yielding: the client already waited SETTLE seconds, and a
+		-- client's remote events arrive in order, so every attack call has been handled. Yielding
+		-- here would let the next "begin" (and its reset hook) run first and erase the changes.
 		local rec = current
 		current = nil
+		local afterSnap = snapshot(plr)
+		local isFunction = resolved[rec.remote] and resolved[rec.remote]:IsA("RemoteFunction")
+		local before, after = diff(rec.before, afterSnap)
 		table.insert(results, {
 			id = rec.id,
+			remote = rec.remote,
 			category = rec.meta.category,
 			expect = rec.meta.expect,
 			description = rec.meta.description,
@@ -294,10 +366,10 @@ table.insert(connections, marker.OnServerEvent:Connect(function(plr, op, id, met
 			sent = meta.sent,
 			client_errors = meta.errors,
 			returns = meta.returns,
-			received = (REMOTE_KIND == "RemoteFunction") and meta.sent or rec.received,
+			received = if isFunction then meta.sent else rec.received,
 			samples = rec.samples,
-			before = rec.before,
-			after = snapshot(plr),
+			before = before,
+			after = after,
 		})
 		store()
 	end
@@ -307,18 +379,24 @@ table.insert(connections, stop.Event:Connect(function()
 	for _, c in connections do c:Disconnect() end
 end))
 
-local msg = string.format("rbx-remote-audit probe installed on %s (%s); decoy at %s", remote:GetFullName(), remote.ClassName, tostring(decoy:GetPivot().Position))
+local names = {}
+for _, remote in resolved do table.insert(names, remote:GetFullName()) end
+local msg = string.format("rbx-remote-audit probe installed on %d remote(s): %s", #names, table.concat(names, ", "))
 print(msg)
 return msg
 `;
 }
 
-export function clientScript(o: { remotePath: string; remoteKind: string; attacks: AttackCase[]; settle: number }): string {
-  const isFn = o.remoteKind === "RemoteFunction";
+export type ClientAttack = AttackCase & { remote_path: string; remote_kind: string };
+
+export function clientScript(o: { attacks: ClientAttack[]; settle: number }): string {
+  const paths = [...new Set(o.attacks.map((a) => a.remote_path))];
+  // compact positional rows: { id, remote index, isFunction, count, argc, category, expect, targets, param index, args }
+  // (descriptions stay on the TypeScript side; check_run merges them back by id)
   const rows = o.attacks
     .map((a) => {
-      const meta = `{ category = ${lstr(a.category)}, expect = ${lstr(a.expect)}, description = ${lstr(a.description)}, targets = ${lstr(a.targets)}, param_index = ${a.param_index} }`;
-      return `\t{ id = ${lstr(a.id)}, count = ${a.count}, n = ${a.args.length}, meta = ${meta}, args = function() return ${a.args.length ? a.args.join(", ") : "nil"} end },`;
+      const fn = a.remote_kind === "RemoteFunction" ? "true" : "false";
+      return `\t{ ${lstr(a.id)}, ${paths.indexOf(a.remote_path) + 1}, ${fn}, ${a.count}, ${a.args.length}, ${lstr(a.category)}, ${lstr(a.expect)}, ${lstr(a.targets)}, ${a.param_index}, function() return ${a.args.length ? a.args.join(", ") : "nil"} end },`;
     })
     .join("\n");
   return `--!nonstrict
@@ -329,25 +407,42 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LocalPlayer = Players.LocalPlayer
 
-local REMOTE_PATH = ${lstr(o.remotePath)}
-local IS_FUNCTION = ${isFn ? "true" : "false"}
+local REMOTE_PATHS = { ${paths.map(lstr).join(", ")} }
 local SETTLE = ${o.settle}
 
 ${RESOLVER}
 
 local marker = ReplicatedStorage:WaitForChild("${MARKER}", 10)
 assert(marker, "rbx-remote-audit: server probe not installed (run server_probe_luau first)")
-local remote = resolveRemote(REMOTE_PATH)
-assert(remote, "rbx-remote-audit: remote not found on client: " .. REMOTE_PATH)
+local remotes = {}
+for _, path in REMOTE_PATHS do
+	remotes[path] = resolveRemote(path)
+	assert(remotes[path], "rbx-remote-audit: remote not found on client: " .. path)
+end
 workspace:WaitForChild("${DECOY}", 5)
 
-local ATTACKS = {
+local ROWS = {
 ${rows}
 }
+local ATTACKS = {}
+for _, r in ROWS do
+	table.insert(ATTACKS, {
+		id = r[1], remote = REMOTE_PATHS[r[2]], fn = r[3], count = r[4], n = r[5], args = r[10],
+		meta = { remote = REMOTE_PATHS[r[2]], category = r[6], expect = r[7], targets = r[8], param_index = r[9] },
+	})
+end
 
 local fired = 0
 local t0 = os.clock()
+local lastRemote = nil
 for _, a in ATTACKS do
+	local remote = remotes[a.remote]
+	local IS_FUNCTION = a.fn
+	if lastRemote and lastRemote ~= a.remote then
+		marker:FireServer("reset", a.id, {})
+		task.wait(1)
+	end
+	lastRemote = a.remote
 	marker:FireServer("begin", a.id, a.meta)
 	task.wait(0.1)
 	local okBuild, packed = pcall(function() return table.pack(a.args()) end)
@@ -384,7 +479,7 @@ for _, a in ATTACKS do
 	marker:FireServer("end", a.id, { sent = sent, errors = errors, returns = returns })
 	task.wait(0.05)
 end
-local msg = string.format("rbx-remote-audit: ran %d attacks (%d calls) against %s in %.1fs. Now run collect_luau on the Server.", #ATTACKS, fired, remote:GetFullName(), os.clock() - t0)
+local msg = string.format("rbx-remote-audit: ran %d attacks (%d calls) against %d remote(s) in %.1fs. Now run collect_luau on the Server.", #ATTACKS, fired, #REMOTE_PATHS, os.clock() - t0)
 print(msg)
 return msg
 `;

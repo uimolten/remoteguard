@@ -36,7 +36,8 @@ function rateLimitEvidence(body: string, whole: string): { per: boolean; weak: b
   const helper = /\b([A-Za-z_]\w*)\s*\(/g;
   let m: RegExpExecArray | null;
   while ((m = helper.exec(body))) {
-    const def = new RegExp(`function\\s+(?:[\\w.:]*)${escapeRe(m[1])}\\s*\\(([\\s\\S]*?)\\bend\\b`).exec(whole);
+    const n = escapeRe(m[1]);
+    const def = new RegExp(`(?:function\\s+(?:[\\w.:]*)${n}\\s*\\(|\\b${n}\\s*=\\s*function\\s*\\()([\\s\\S]*?)\\bend\\b`).exec(whole);
     if (def && (timeFn.test(def[1]) || words.test(def[1]))) return { per: true, weak: false };
   }
   if (/debounce|busy|processing|inProgress|locked/i.test(body)) return { per: false, weak: true };

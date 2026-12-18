@@ -43,7 +43,7 @@ describe("generate_attacks", () => {
       expect(s).toContain("RunService:IsRunning()");
       expect(balanced(s)).toBe(true);
     }
-    expect(g.client_attack_luau).toContain(`id = "A01_baseline"`);
+    expect(g.client_attack_luau).toContain(`{ "A01_baseline", 1, false, 1, 2, "baseline"`);
     expect(g.client_attack_luau).toContain("FireServer");
     expect(g.server_probe_luau).toContain("__AuditVictim");
     expect(g.server_probe_luau).toContain("leaderstats");
@@ -64,6 +64,26 @@ describe("generate_attacks", () => {
 
   it("escapes strings safely", () => {
     const s = generateAttacks(`Evil"Name`, "", { remote_path: `ReplicatedStorage.Evil"Name` });
-    expect(s.server_probe_luau).toContain(`local REMOTE_PATH = "ReplicatedStorage.Evil\\"Name"`);
+    expect(s.server_probe_luau).toContain(`path = "ReplicatedStorage.Evil\\"Name"`);
+  });
+});
+
+describe("server probe", () => {
+  it("takes the after-snapshot on 'end' without yielding (regression: next 'begin' reset hook erased changes)", () => {
+    const g = generateAttacks("X", "");
+    const p = g.server_probe_luau;
+    const end = p.indexOf(`op == "end"`);
+    const body = p.slice(end, p.indexOf("table.insert(results", end));
+    expect(body).toContain("local rec = current");
+    expect(body).toContain("snapshot(plr)");
+    expect(body).not.toMatch(/task\.wait/);
+  });
+});
+
+describe("probe encoding", () => {
+  it("escapes invalid UTF-8 before JSONEncode and never lets an encode error kill the probe", () => {
+    const g = generateAttacks("X", "");
+    expect(g.server_probe_luau).toContain("utf8.len(out) == nil");
+    expect(g.server_probe_luau).toContain("pcall(HttpService.JSONEncode");
   });
 });
