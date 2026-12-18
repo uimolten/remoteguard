@@ -37,7 +37,8 @@ function codeHits(src: string): Hit[] {
   }
   // require(variable) where the variable holds a big number
   const numVar = new Map<string, number>();
-  for (const v of clean.matchAll(/local\s+([A-Za-z_]\w*)\s*=\s*(\d{5,})\b/g)) numVar.set(v[1], v.index ?? 0);
+  // a big number literal, or a number built at runtime (tonumber("38" .. "21..."), 0x..., arithmetic)
+  for (const v of clean.matchAll(/local\s+([A-Za-z_]\w*)\s*=\s*(\d{5,}\b|0[xX][0-9a-fA-F]{4,}|tonumber\s*\(|[\d\s+\-*/%().]{8,}$)/gm)) numVar.set(v[1], v.index ?? 0);
   for (const v of clean.matchAll(/\brequire\s*\(\s*([A-Za-z_]\w*)\s*\)/g)) {
     if (numVar.has(v[1])) {
       hits.push({
@@ -48,7 +49,8 @@ function codeHits(src: string): Hit[] {
       });
     }
   }
-  const ls = /\bloadstring\s*\(/g;
+  // loadstring(...) or an alias of it (local run = loadstring / load = loadstring)
+  const ls = /\bloadstring\b(?!\s*Enabled)/g;
   while ((m = ls.exec(masked))) {
     const remoteFed = /HttpGet|GetAsync|RequestAsync|OnServerEvent|OnServerInvoke/.test(clean);
     hits.push({

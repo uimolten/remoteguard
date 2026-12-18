@@ -90,3 +90,17 @@ end`;
     expect(res.findings[0].impact).toMatch(/unlimited coins/);
   });
 });
+
+describe("regressions", () => {
+  it("a comparison (~=, <=, >=) is not an assignment into a stat", async () => {
+    const { auditRemote } = await import("../src/audit/audit.js");
+    const code = 'R.Collect.OnServerEvent:Connect(function(player, coin)\n  if typeof(coin) ~= "Instance" or not coin:IsDescendantOf(workspace.Coins) then return end\n  coin:Destroy()\n  player.leaderstats.Coins.Value += 1\nend)';
+    expect(auditRemote(code, "Collect").findings.map((f) => f.rule)).not.toContain("TRUSTED_CLIENT_VALUE");
+  });
+  it("a read-only RemoteFunction gets at most a low rate-limit note", async () => {
+    const { auditRemote } = await import("../src/audit/audit.js");
+    const code = 'R.Get.OnServerInvoke = function(player)\n  local list = {}\n  for _, i in player.Inventory:GetChildren() do table.insert(list, i.Name) end\n  return list\nend';
+    const f = auditRemote(code, "Get").findings.find((x) => x.rule === "NO_RATE_LIMIT");
+    expect(f?.severity ?? "low").toBe("low");
+  });
+});

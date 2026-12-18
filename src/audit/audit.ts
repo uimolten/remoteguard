@@ -69,7 +69,7 @@ function stateGuardEvidence(body: string): boolean {
 function mutationFlags(body: string, masked: string) {
   const lines = body.split("\n");
   const economy = lines.some((l) => {
-    const a = /([-+*/]?=)(?!=)/.exec(l);
+    const a = /(?<![=~<>])([-+*/]?=)(?!=)/.exec(l);
     if (a && !/^\s*local\b/.test(l)) {
       const lhs = l.slice(0, a.index);
       if ((ECON_RE.test(lhs) || /leaderstats/i.test(l)) && /\.Value\b|\]|\.\w+/.test(lhs)) return true;
@@ -77,7 +77,10 @@ function mutationFlags(body: string, masked: string) {
     return /IncrementAsync|ProcessReceipt/.test(l) || (/UpdateAsync|SetAsync/.test(l) && ECON_RE.test(l)) ||
       (/SetAttribute\s*\(/.test(l) && ECON_RE.test(l.split(",")[0]));
   });
-  const inventory = /table\.insert\s*\(|:\s*Clone\s*\(|\.Parent\s*=(?!=)|:\s*Destroy\s*\(|Inventory|Backpack/.test(masked);
+  // table.insert into a table created inside the handler (building a reply) is not a state change
+  const localTables = new Set([...masked.matchAll(/local\s+([A-Za-z_]\w*)\s*(?::[^=]+)?=\s*\{/g)].map((m) => m[1]));
+  const inserts = [...masked.matchAll(/table\.insert\s*\(\s*([A-Za-z_][\w.]*)/g)].some((m) => !localTables.has(m[1]));
+  const inventory = inserts || /:\s*Clone\s*\(|\.Parent\s*=(?!=)|:\s*Destroy\s*\(/.test(masked);
   const health = /:\s*TakeDamage\s*\(|\.Health\s*[-+]?=(?!=)|:\s*Kick\s*\(|:\s*BreakJoints\s*\(/.test(masked);
   return { economy, inventory, health, any: economy || inventory || health };
 }
@@ -372,7 +375,9 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string): Ha
     if (f.instancey && f.instanceMutationLine !== undefined && !f.proximityChecked && !f.whitelisted) {
       const combat = /:\s*TakeDamage\s*\(|\.Health\s*[-+]?=|:\s*BreakJoints\s*\(/.test(h.maskedBody) ||
         /^(target|victim|enemy|npc|mob|monster|hit|hitpart|opponent)$/i.test(f.name);
-      const reachable = /^(door|chest|lever|button|pickup|drop|crate|ore|tree|rock|node|resource|interactable|prompt)$/i.test(f.name);
+      const reachable = /^(door|chest|lever|button|pickup|drop|crate|ore|tree|rock|node|resource|interactable|prompt|coin|gem|orb|collectible|loot|token|reward)s?$/i.test(f.name) ||
+        // any world object the handler uses up (Destroy / reparent) while paying the player
+        (/:\s*Destroy\s*\(|\.Parent\s*=/.test(f.instanceMutationText ?? "") && mutationFlags(h.body, h.maskedBody).economy);
       if (combat || reachable) {
         add({
           rule: "MISSING_DISTANCE_CHECK",
@@ -481,7 +486,8 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string): Ha
   const stateGuarded = stateGuardEvidence(h.body);
 
   if (!rate.per) {
-    const sev: Severity = mutates.economy || mutates.health ? "high" : mutates.any || h.kind === "Function" ? "medium" : "low";
+    // A read-only RemoteFunction only costs a server thread per call: worth noting, not a medium risk.
+    const sev: Severity = mutates.economy || mutates.health ? "high" : mutates.any ? "medium" : "low";
     add({
       rule: "NO_RATE_LIMIT",
       severity: rate.weak ? (sev === "high" ? "medium" : "low") : sev,

@@ -314,7 +314,7 @@ export function analyzeParam(
   for (let i = 0; i < mlines.length && economySinkLine === undefined; i++) {
     const ml = mlines[i];
     const cl = lines[i];
-    const assign = /([-+*/]?=)(?!=)/.exec(ml);
+    const assign = /(?<![=~<>])([-+*/]?=)(?!=)/.exec(ml);
     const idAfterAssign = assign ? new RegExp(ID).test(ml.slice(assign.index + assign[0].length)) : false;
     const lhs = assign ? cl.slice(0, assign.index) : "";
     const isLookupOnly = new RegExp(`\\[\\s*${ID}\\s*\\]`).test(ml) && !new RegExp(`${ID}(?!\\s*\\])`).test(ml.replace(new RegExp(`\\[\\s*${ID}\\s*\\]`, "g"), "[]"));

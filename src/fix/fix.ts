@@ -311,6 +311,18 @@ export function suggestFix(code: string, opts: FixOptions = {}): FixResult {
         guarded = true;
       }
 
+      // target already typed/owned, only the reach check is missing
+      if (!guarded && rules.has("MISSING_DISTANCE_CHECK")) {
+        useValidator();
+        const combat = COMBAT.test(p) || /TakeDamage|Health|BreakJoints/.test(h.body);
+        declare(h, "MAX_REACH", `${wireIndent}local MAX_REACH = ${combat ? 15 : 12} -- TODO(RemoteGuard): ${combat ? "weapon range" : "how close a player must be"} in studs`);
+        guards.push(combat
+          ? `if not RemoteValidator.canTarget(${p}, ${player}, MAX_REACH) then ${ret} end`
+          : `if not RemoteValidator.near(${p}, ${player}, MAX_REACH) then ${ret} end`);
+        applied.push({ rule: "MISSING_DISTANCE_CHECK", param: p, change: combat ? `\`${p}\` must be another character within MAX_REACH studs (not the caller).` : `\`${p}\` must be within MAX_REACH studs of the player's character.` });
+        guarded = true;
+      }
+
       // tables
       if (!guarded && (rules.has("UNBOUNDED_TABLE") || (rules.has("MISSING_TYPE_CHECK") && t === "table") || (rules.has("CLIENT_DATASTORE_WRITE") && f.tabley))) {
         useValidator();
