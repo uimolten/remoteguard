@@ -30,8 +30,6 @@ This server never talks to Studio itself. It only analyses code and generates Lu
 
 Requires Node 20+.
 
-> **v0.2.0 is not on npm yet.** `npx -y remoteguard-mcp` currently installs v0.1.0, which has none of the v0.2.0 tools, prompts or the CLI. Until 0.2.0 is published, [install from source](#from-source) and point your client at `dist/index.js`.
-
 ### Claude Code
 
 ```powershell
@@ -188,7 +186,7 @@ jobs:
           exit $status
 ```
 
-The step script was tested locally with a fake `GITHUB_STEP_SUMMARY`, not on GitHub, and `remoteguard-mcp@0.2.0` only resolves once 0.2.0 is published.
+The step script was tested locally with a fake `GITHUB_STEP_SUMMARY`, not on GitHub.
 
 ## Example conversation
 
