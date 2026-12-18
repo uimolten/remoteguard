@@ -2,9 +2,13 @@
 
 Security checks for Roblox games you own. RemoteGuard is an MCP server (and a CLI) that finds exploitable `RemoteEvent` / `RemoteFunction` handlers, broken purchase and DataStore code, backdoors and leaked secrets, then suggests minimal patches.
 
+![Claude Code using RemoteGuard and the Roblox Studio MCP: it audits a shop remote, runs playtest attacks in Studio, confirms a negative price turns 1 coin into 1,000,000,001, and reports the findings](docs/demo-studio.gif)
+
+_In Studio (4x speed): Claude Code runs `plan_audit` on a shop whose `BuyItem` remote trusts the client's price, starts a playtest through the Roblox Studio MCP, fires 22 attacks from the client and scores them with `check_run`. A price of `-1e9` turned 1 coin into 1,000,000,001. The patch from `suggest_fix` was shown but not applied. The shop was a deliberately vulnerable demo remote._
+
 ![RemoteGuard CLI scanning a shop remote that trusts the client's price, then printing a suggested patch](docs/demo.gif)
 
-_The demo shows the CLI (`scan` then `fix`) on [`examples/shop`](examples/shop), the eval fixture `v01`. All the output is real; [`docs/demo/make_demo.py`](docs/demo/make_demo.py) runs the commands and renders the GIF. It does not show Studio. A recording of a Studio playtest through the Roblox Studio MCP is coming._
+_Without Studio: the CLI (`scan` then `fix`) on [`examples/shop`](examples/shop), the eval fixture `v01`. All the output is real; [`docs/demo/make_demo.py`](docs/demo/make_demo.py) runs the commands and renders the GIF._
 
 What it checks:
 
