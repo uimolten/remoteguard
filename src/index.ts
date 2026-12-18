@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { createServer } from "./server.js";
+import { runCli } from "./cli.js";
+import { createServer, VERSION } from "./server.js";
 
-const server = createServer();
-await server.connect(new StdioServerTransport());
-console.error("RemoteGuard MCP server running on stdio");
+const args = process.argv.slice(2);
+if (args.length > 0) {
+  const code = runCli(args, { out: (s) => process.stdout.write(s + "\n"), err: (s) => process.stderr.write(s + "\n") }, VERSION);
+  process.exitCode = code;
+} else {
+  const server = createServer();
+  await server.connect(new StdioServerTransport());
+  console.error("RemoteGuard MCP server running on stdio");
+}

@@ -18,6 +18,18 @@ export function unifiedDiff(a: string, b: string, file = "handler.luau", context
     else if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) ops.push({ t: "+", s: y[j], ai: i, bi: j++ });
     else ops.push({ t: "-", s: x[i], ai: i++, bi: j });
   }
+  // Within each run of changes, show removed lines before added ones (easier to read).
+  for (let r = 0; r < ops.length; ) {
+    if (ops[r].t === " ") {
+      r++;
+      continue;
+    }
+    let e = r;
+    while (e < ops.length && ops[e].t !== " ") e++;
+    const run = ops.slice(r, e);
+    ops.splice(r, run.length, ...run.filter((o) => o.t === "-"), ...run.filter((o) => o.t === "+"));
+    r = e;
+  }
   const out = [`--- a/${file}`, `+++ b/${file}`];
   let k = 0;
   while (k < ops.length) {
@@ -42,10 +54,10 @@ export function unifiedDiff(a: string, b: string, file = "handler.luau", context
       end += run;
     }
     const hunk = ops.slice(start, end);
-    const aStart = hunk[0].ai + 1;
-    const bStart = hunk[0].bi + 1;
     const aLen = hunk.filter((o) => o.t !== "+").length;
     const bLen = hunk.filter((o) => o.t !== "-").length;
+    const aStart = Math.min(...hunk.map((o) => o.ai)) + (aLen ? 1 : 0);
+    const bStart = Math.min(...hunk.map((o) => o.bi)) + (bLen ? 1 : 0);
     out.push(`@@ -${aStart},${aLen} +${bStart},${bLen} @@`);
     for (const o of hunk) out.push(`${o.t}${o.s}`);
     k = end;
