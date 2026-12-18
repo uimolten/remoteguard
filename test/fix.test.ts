@@ -89,3 +89,20 @@ describe.skipIf(!luauCompile)("patched fixtures are valid Luau (luau-compile)", 
     expect(bad).toEqual([]);
   });
 });
+
+describe("suggest_fix with CRLF line endings (Windows checkouts)", () => {
+  it("gives the same patch as LF, with CRLF kept", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const dir = join(__dirname, "..", "eval", "fixtures", "vulnerable");
+    for (const f of readdirSync(dir).filter((x) => x.endsWith(".luau"))) {
+      const lf = readFileSync(join(dir, f), "utf8").replace(/\r\n/g, "\n");
+      const a = suggestFix(lf);
+      const b = suggestFix(lf.replace(/\n/g, "\r\n"));
+      expect(b.changed, f).toBe(a.changed);
+      expect(b.patched_code, f).toBe(a.changed ? a.patched_code.replace(/\n/g, "\r\n") : lf.replace(/\n/g, "\r\n"));
+      expect(b.remaining.high_or_critical, f).toEqual(a.remaining.high_or_critical);
+      expect(b.patched_code.replace(/\r\n/g, "")).not.toContain("\n");
+    }
+  });
+});
