@@ -1230,5 +1230,47 @@
    "description": "saleValue: fractional value where an integer is expected",
    "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", 0.5)"
   }
+ },
+ {
+  "rule": "DYNAMIC",
+  "severity": "high",
+  "title": "Playtest confirmed: Normal call with valid arguments (measures what one legitimate call changes)",
+  "detail": "Currency went negative: player.Materials.Wood 0 -> -2",
+  "remote": "ReplicatedStorage.Remotes.Craft",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Points: 0 -> 1\nplayer.Materials.Wood: 0 -> -2",
+  "attack": {
+   "id": "F28.A01_baseline",
+   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(\"Plank\")"
+  }
+ },
+ {
+  "rule": "MISSING_TYPE_CHECK",
+  "severity": "high",
+  "title": "Playtest confirmed: Valid arguments plus unexpected extra junk arguments",
+  "detail": "Currency went negative: player.Materials.Wood 0 -> -2",
+  "remote": "ReplicatedStorage.Remotes.Craft",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Points: 0 -> 1\nplayer.Materials.Wood: 0 -> -2",
+  "attack": {
+   "id": "F28.A10_extra_args",
+   "description": "Valid arguments plus unexpected extra junk arguments",
+   "client_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(\"Plank\", 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))"
+  }
+ },
+ {
+  "rule": "NO_RATE_LIMIT",
+  "severity": "high",
+  "title": "Playtest confirmed: Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+  "detail": "Currency went negative: player.Materials.Wood 0 -> -2",
+  "remote": "ReplicatedStorage.Remotes.Craft",
+  "source": "dynamic",
+  "evidence": "player.leaderstats.Points: 0 -> 1\nplayer.Materials.Wood: 0 -> -2",
+  "attack": {
+   "id": "F28.A11_spam_burst",
+   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
+   "client_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(\"Plank\") end"
+  }
  }
 ]

@@ -42,6 +42,12 @@ export interface ParamFacts {
   tableStoreLine?: number;
   codeExecLine?: number;
   codeExecText?: string;
+  /** The client value picks which DataStore key is read or written. */
+  dataStoreKeyLine?: number;
+  dataStoreKeyText?: string;
+  /** The client value is written into a DataStore as-is. */
+  dataStoreValueLine?: number;
+  dataStoreValueText?: string;
 }
 
 export const ECON_WORDS =
@@ -94,6 +100,11 @@ export function collectAliases(name: string, maskedBody: string, playerName: str
       // server-side table lookups keyed by client data are not client values
       if (new RegExp(`^\\s*[A-Za-z_][\\w.]*\\s*\\[\\s*${ids}\\s*\\]\\s*(?:$|or\\b)`).test(rhs)) continue;
       if (new RegExp(`^\\s*[A-Za-z_][\\w.]*\\s*\\[\\s*${ids}\\s*\\]\\s*\\.`).test(rhs)) continue;
+      // values read from server objects under a client-chosen name (e.g. `player:GetAttribute(id .. "Level")`)
+      // are server data, as long as the object itself is not client-controlled
+      const attr = /^\s*([A-Za-z_][\w.]*)\s*:\s*GetAttribute\s*\(([^)]*)\)\s*(?:or\b[^\n]*)?$/.exec(rhs);
+      if (attr && !mentions.test(attr[1])) continue;
+      if (new RegExp(`^\\s*[A-Za-z_][\\w.]*\\s*\\[[^\\]]*${ids}[^\\]]*\\]\\s*(?:$|or\\b)`).test(rhs) && !mentions.test(rhs.replace(/\[[^\]]*\]/g, "[]"))) continue;
       // lookups scoped to the calling player's own objects are owned
       if (playerName && new RegExp(`^\\s*${escapeRe(playerName)}[\\w.:]*\\s*:\\s*(?:FindFirstChild|WaitForChild|FindFirstChildOfClass)\\s*\\(`).test(rhs)) continue;
       // boolean results of comparisons are not aliases
@@ -312,6 +323,21 @@ export function analyzeParam(
 
   const codeExecLine = firstLine(mlines, new RegExp(`\\b(?:loadstring|require|getfenv|setfenv)\\s*\\(\\s*${ID}`));
 
+  // DataStores: client value used as the key, or written as the value
+  const dataStoreKeyLine = firstLine(mlines, new RegExp(`:\\s*(?:GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync)\\s*\\(\\s*[^,)]*${ID}`));
+  let dataStoreValueLine = firstLine(mlines, new RegExp(`:\\s*SetAsync\\s*\\([^,]+,\\s*[^\\n]*${ID}`));
+  if (dataStoreValueLine === undefined) {
+    for (let i = 0; i < mlines.length && dataStoreValueLine === undefined; i++) {
+      if (!/:\s*UpdateAsync\s*\(/.test(mlines[i])) continue;
+      for (let j = i; j < Math.min(mlines.length, i + 15); j++) {
+        if (new RegExp(`\\breturn\\b[^\\n]*${ID}`).test(mlines[j])) {
+          dataStoreValueLine = j + 1;
+          break;
+        }
+      }
+    }
+  }
+
   return {
     name,
     annotation,
@@ -346,5 +372,9 @@ export function analyzeParam(
     tableStoreLine,
     codeExecLine,
     codeExecText: codeExecLine ? lines[codeExecLine - 1].trim() : undefined,
+    dataStoreKeyLine,
+    dataStoreKeyText: dataStoreKeyLine ? lines[dataStoreKeyLine - 1].trim() : undefined,
+    dataStoreValueLine,
+    dataStoreValueText: dataStoreValueLine ? lines[dataStoreValueLine - 1].trim() : undefined,
   };
 }

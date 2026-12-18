@@ -58,7 +58,8 @@ export function diffState(before: State, after: State, ignore: RegExp[] = []): C
   return out.sort((x, y) => x.key.localeCompare(y.key));
 }
 
-const isCurrency = (k: string) => /leaderstats|coin|cash|money|gold|gem|point|xp|balance|credit|level|bank/i.test(k);
+const isCurrency = (k: string) =>
+  /leaderstats|coin|cash|money|gold|gem|point|xp|balance|credit|level|bank|material|wood|stone|ore|iron|metal|plank|resource|crystal|token|diamond|buck/i.test(k);
 const isVictim = (k: string) => k.startsWith("victim");
 const isCore = (k: string) => k.startsWith("core.");
 

@@ -8,10 +8,12 @@ A safe remote counts as a **false positive** when any attack against it was judg
 | Set | Detected | False positives |
 |---|---|---|
 | Tuning | 14/17 (82%) | 0/8 (0%) |
-| Held-out | 1/4 (25%) | 0/3 (0%) |
-| All | 15/21 (71%) | 0/11 (0%) |
+| Held-out | 2/4 (50%) | 0/3 (0%) |
+| All | 16/21 (76%) | 0/11 (0%) |
 
 The run was recorded before the project was renamed from rbx-remote-audit to RemoteGuard, so the raw `results.json` (and `dynamic-findings.json`, derived from it) still show the old decoy name `__AuditVictim` (now `__RemoteGuardVictim`). Attacks, ids and scoring are unchanged.
+
+**v0.2.0 re-score.** These numbers come from the same v0.1.0 recording, re-judged by the v0.2.0 checker. The only checker change is that material counts (wood, stone, ore and similar) now count as currency. That fixes the v0.1.0 miss on `h04` (15/21 -> 16/21). The fix was made after seeing that miss, so `h04` is no longer an untouched held-out result. Fixtures added in v0.2.0 have not been run in a playtest yet.
 
 Every planned attack was recorded by the server probe.
 
@@ -46,7 +48,7 @@ Every planned attack was recorded by the server probe.
 | `s08_claim_plot_safe.luau` | tuning | safe | 14 | 0 | none |  |
 | `h01_named_handler_sell.luau` | holdout | vulnerable | 22 | 11 | critical | A11_wrong_type_p2: Invalid input increased player currency/stats: player.leaderstats.Cash +1 |
 | `h03_spawn_count_loop.luau` | holdout | vulnerable | 14 | 0 | none |  |
-| `h04_craft_no_cost_check.luau` | holdout | vulnerable | 11 | 0 | none |  |
+| `h04_craft_no_cost_check.luau` | holdout | vulnerable | 11 | 3 | high | A01_baseline: Currency went negative: player.Materials.Wood 0 -> -2 |
 | `h05_save_settings_table.luau` | holdout | vulnerable | 10 | 0 | none |  |
 | `hs01_named_handler_safe.luau` | holdout | safe | 14 | 0 | none |  |
 | `hs02_chat_emote_safe.luau` | holdout | safe | 29 | 0 | none |  |
@@ -58,7 +60,6 @@ Every planned attack was recorded by the server probe.
 - `v13_admin_loadstring.luau`: Not observable: loadstring is disabled (ServerScriptService.LoadStringEnabled = false), so the payload never runs.
 - `v16_forgot_player_param.luau`: Not observable: the handler only prints, so the wrong parameter order changes no state.
 - `h03_spawn_count_loop.luau`: Not observable by design: the Minion template is left out of the eval place so a 1e15 loop count cannot freeze the playtest.
-- `h04_craft_no_cost_check.luau`: Checker gap: one legitimate call already drives Materials.Wood to -2, but materials are not on the checker's currency list, so the negative count is not flagged.
 - `h05_save_settings_table.luau`: Not observable: the table goes into a DataStore, which the probe does not snapshot.
 
 The static audit (`eval/RESULTS.md`) finds every one of these. Static and dynamic checks are meant to be used together: the playtest confirms what it can observe and attaches a working attack; the static audit covers bugs whose effects a solo playtest cannot see.

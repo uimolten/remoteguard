@@ -164,6 +164,8 @@ function main() {
     "",
     "The run was recorded before the project was renamed from rbx-remote-audit to RemoteGuard, so the raw `results.json` (and `dynamic-findings.json`, derived from it) still show the old decoy name `__AuditVictim` (now `__RemoteGuardVictim`). Attacks, ids and scoring are unchanged.",
     "",
+    "**v0.2.0 re-score.** These numbers come from the same v0.1.0 recording, re-judged by the v0.2.0 checker. The only checker change is that material counts (wood, stone, ore and similar) now count as currency. That fixes the v0.1.0 miss on `h04` (15/21 -> 16/21). The fix was made after seeing that miss, so `h04` is no longer an untouched held-out result. Fixtures added in v0.2.0 have not been run in a playtest yet.",
+    "",
     r.missing.length ? `Missing records: ${r.missing.length} (${r.missing.slice(0, 10).join(", ")})` : "Every planned attack was recorded by the server probe.",
     "",
     "## Per remote",
