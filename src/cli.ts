@@ -4,7 +4,7 @@ import { generateAttacks } from "./attacks/generate.js";
 import { suggestFix } from "./fix/fix.js";
 import { standardize } from "./format.js";
 import { extractHandlers, remoteLeaf, resolveRemotePath } from "./luau/handlers.js";
-import { MODULE_INSTALL, MODULE_NAMES, moduleSource } from "./modules.js";
+import { MODULE_NAMES, moduleSource } from "./modules.js";
 import { writeReport } from "./report/report.js";
 import { auditScripts, CHECKS, type Check } from "./scan/all.js";
 import type { ScriptInput } from "./scan/scripts.js";
@@ -186,7 +186,7 @@ export function runCli(argv: string[], io: CliIO, version: string): number {
     const lines: string[] = [];
     if (r.applied.length) lines.push("", "Changes in the patch:", ...r.applied.map((a) => `  - ${a.rule}${a.param ? ` (${a.param})` : ""}: ${a.change}`));
     if (r.manual.length) lines.push("", "Needs a decision from you:", ...r.manual.map((m) => `  - ${m.rule}${m.param ? ` (${m.param})` : ""}: ${m.todo}`));
-    if (r.modules_needed.length) lines.push("", `Modules needed: ${r.modules_needed.join(", ")} (print one with: remoteguard-mcp module <Name>)`, `  ${MODULE_INSTALL}`);
+    if (r.modules_needed.length) lines.push("", `Modules needed: ${r.modules_needed.join(", ")}. Add each as a ModuleScript in ServerScriptService.RemoteGuard`, "  (print the source with: remoteguard-mcp module <Name>).");
     lines.push("", `After the patch: ${r.remaining.high_or_critical.length ? `still high/critical: ${r.remaining.high_or_critical.map((x) => x.rule).join(", ")}` : "no high or critical findings left"}.`);
     lines.push("Nothing was written. Review the diff, then apply it yourself (e.g. `git apply` or by hand).");
     io.out(lines.join("\n"));
@@ -237,7 +237,10 @@ export function runCli(argv: string[], io: CliIO, version: string): number {
         }).trimEnd(),
       );
     }
-    if (failing.length) io.err(`remoteguard: ${failing.length} finding(s) at ${failOn} or above.`);
+    if (failing.length) {
+      const hidden = shown.length < findings.length ? ` (${shown.length} shown at ${minSev} or above; ${findings.length} in total)` : "";
+      io.err(`remoteguard: ${failing.length} finding(s) at ${failOn} or above${hidden}. Exit code 1.`);
+    }
     return failing.length ? 1 : 0;
   }
 
