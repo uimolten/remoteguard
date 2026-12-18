@@ -1,0 +1,39 @@
+{
+  "name": "rbx-remote-audit",
+  "version": "0.1.0",
+  "description": "MCP server that finds exploitable RemoteEvents/RemoteFunctions in Roblox games, working alongside the Roblox Studio MCP.",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "eval": "tsx eval/run.ts",
+    "eval:place": "tsx eval/build-place.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "mcp",
+    "roblox",
+    "luau",
+    "security",
+    "remoteevent"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "bin": {
+    "rbx-remote-audit": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
