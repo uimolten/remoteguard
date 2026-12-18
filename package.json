@@ -49,6 +49,7 @@
   },
   "files": [
     "dist",
+    "modules",
     "README.md",
     "LICENSE"
   ]

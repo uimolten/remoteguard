@@ -88,7 +88,7 @@ interface Decrement {
   text: string;
 }
 
-function findDecrements(body: string): Decrement[] {
+export function findDecrements(body: string): Decrement[] {
   const out: Decrement[] = [];
   const lines = body.split("\n");
   lines.forEach((l, i) => {
@@ -141,7 +141,7 @@ const FIX = {
     `The first argument of OnServerEvent/OnServerInvoke is always the Player who fired it. Rename \`${first}\` to \`player\` and add a parameter for the client data.`,
 };
 
-function expectedType(f: ParamFacts): string {
+export function expectedType(f: ParamFacts): string {
   if (f.vector) return "Vector3";
   if (f.instancey) return "Instance";
   if (f.numeric) return "number";

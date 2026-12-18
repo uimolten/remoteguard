@@ -165,9 +165,15 @@ export function analyzeParam(
   const serverResolved = has(`GetPlayerByUserId\\s*\\(\\s*${ID}`);
   const whitelisted = tableLookup || enumCompare || tableFind || ownedLookup || serverResolved;
 
-  const typeChecked = typeofCheck || isA || validatorLib || coerced || whitelisted || getPlayerFrom || !!delegated;
+  // RemoteGuard's RemoteValidator module (and the same API under the name `Validator`)
+  const rvMethods = new Set<string>();
+  for (const vm of body.matchAll(new RegExp(`\\b(?:RemoteValidator|Validator)\\s*\\.\\s*(\\w+)\\s*\\(\\s*${ID}`, "g"))) rvMethods.add(vm[1]);
+  const rv = (...names: string[]) => names.some((n) => rvMethods.has(n));
+  const rvWhitelisted = rv("oneOf");
+  const typeChecked = typeofCheck || isA || validatorLib || coerced || whitelisted || rvWhitelisted || getPlayerFrom || !!delegated || rvMethods.size > 0;
 
   const nanChecked =
+    rv("number", "vector3", "unitVector", "cframe", "oneOf") ||
     has(`${ID}(?:\\.\\w+)?\\s*~=\\s*${ID}`) ||
     has(`${ID}(?:\\.\\w+)?\\s*==\\s*${ID}`) ||
     has(`math\\.huge`) ||
@@ -196,13 +202,16 @@ export function analyzeParam(
   // |x - c| < eps and (a - x).Magnitude > reach style bounds
   if (has(`math\\.abs\\s*\\([^\\n]*${ID}[^\\n]*\\)\\s*[<>]`)) upperBound = lowerBound = true;
   if (has(`\\([^\\n]*${ID}[^\\n]*\\)\\.Magnitude\\s*[<>]`)) upperBound = lowerBound = true;
-  if (whitelisted || (!!delegated && !/type/i.test(delegated))) lowerBound = upperBound = true;
+  if (whitelisted || rvWhitelisted || (!!delegated && !/type/i.test(delegated))) lowerBound = upperBound = true;
+  if (rv("number", "vector3", "unitVector", "near", "canTarget")) lowerBound = upperBound = true;
 
   const lengthChecked =
+    rv("string", "array", "record", "oneOf") ||
     hasM(`#\\s*${ID}`) || has(`(?:string|utf8)\\.len\\s*\\(\\s*${ID}`) || has(`${ID}\\s*:\\s*len\\s*\\(`) || whitelisted;
 
   const pn = playerName ? escapeRe(playerName) : "player";
   const ownershipChecked =
+    rv("ownedBy", "canTarget") ||
     has(`${ID}\\s*:\\s*IsDescendantOf\\s*\\(`) ||
     has(`${ID}\\s*:\\s*FindFirstAncestor\\w*\\s*\\(`) ||
     has(`${ID}(?:\\.\\w+)*\\.Parent\\s*[=~]=`) ||
@@ -216,7 +225,7 @@ export function analyzeParam(
     has(`HasTag\\s*\\(\\s*${ID}`) ||
     tableFind ||
     ownedLookup;
-  const proximityChecked = lines.some((l) => /Magnitude|Distance|distance/.test(l) && new RegExp(ID).test(l));
+  const proximityChecked = rv("near", "canTarget") || lines.some((l) => /Magnitude|Distance|distance/.test(l) && new RegExp(ID).test(l));
 
   // ---------- kinds ----------
   const arith =
@@ -274,7 +283,7 @@ export function analyzeParam(
   const dRe = new RegExp(`${DID}(?:\\.[A-Z]\\w*)*\\s*:\\s*(\\w+)\\s*\\(`, "g");
   for (const dm of maskedBody.matchAll(dRe)) if (!STRING_METHODS.has(dm[1])) directInstanceMethod = true;
   const instancey =
-    used && (directInstanceMethod || pascalRead || isA || getPlayerFrom ||
+    used && (directInstanceMethod || rv("instance", "ownedBy", "near", "canTarget") || pascalRead || isA || getPlayerFrom ||
       has(`typeof\\s*\\(\\s*${ID}\\s*\\)\\s*[=~]=\\s*["']Instance`) ||
       INSTANCE_NAME.test(name)) && !vector;
   const instanceReadLine = instancey ? firstLine(mlines, new RegExp(`${ID}\\s*[.:]`)) : undefined;
@@ -356,7 +365,7 @@ export function analyzeParam(
     lengthChecked,
     ownershipChecked,
     proximityChecked,
-    whitelisted,
+    whitelisted: whitelisted || rvWhitelisted,
     delegated,
     economySinkLine,
     economySinkText,
