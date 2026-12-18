@@ -4,4 +4,4 @@ import { createServer } from "./server.js";
 
 const server = createServer();
 await server.connect(new StdioServerTransport());
-console.error("rbx-remote-audit MCP server running on stdio");
+console.error("RemoteGuard MCP server running on stdio");

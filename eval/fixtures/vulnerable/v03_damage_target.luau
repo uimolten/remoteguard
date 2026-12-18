@@ -1,7 +1,7 @@
 -- @remote DealDamage
 -- @kind Event
 -- @expect CLIENT_INSTANCE_TRUST, TRUSTED_CLIENT_VALUE
--- @baseline workspace.__AuditVictim, 10
+-- @baseline workspace.__RemoteGuardVictim, 10
 -- Planted bug: client chooses the victim and the damage.
 local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 

@@ -11,6 +11,8 @@ A safe remote counts as a **false positive** when any attack against it was judg
 | Held-out | 1/4 (25%) | 0/3 (0%) |
 | All | 15/21 (71%) | 0/11 (0%) |
 
+The run was recorded before the project was renamed from rbx-remote-audit to RemoteGuard, so the raw `results.json` still shows the old decoy name `__AuditVictim` (now `__RemoteGuardVictim`). Attacks, ids and scoring are unchanged.
+
 Every planned attack was recorded by the server probe.
 
 ## Per remote

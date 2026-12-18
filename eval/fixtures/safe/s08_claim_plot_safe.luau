@@ -1,6 +1,6 @@
 -- @remote ClaimPlotSafe
 -- @kind Event
--- @baseline workspace.__AuditVictim.OwnedPart
+-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 -- Safe: plot must be one of the map's plots, unowned, and the player can only own one.
 local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 local plotsFolder = workspace:WaitForChild("Plots")

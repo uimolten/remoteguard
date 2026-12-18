@@ -104,7 +104,7 @@ function regexes(list?: string[]): RegExp[] {
 
 export function createServer(): McpServer {
   const server = new McpServer(
-    { name: "rbx-remote-audit", version: VERSION },
+    { name: "remoteguard", version: VERSION },
     {
       instructions:
         "Security/QA auditor for Roblox RemoteEvents and RemoteFunctions. This server never talks to Studio. " +

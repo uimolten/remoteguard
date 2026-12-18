@@ -1,8 +1,8 @@
-# Remote audit: eval place (3 planted remotes)
+# RemoteGuard report: eval place (3 planted remotes)
 
 **Place:** rbx-remote-audit eval place, Studio playtest  
 **Remotes:** `ReplicatedStorage.Remotes.BuyItem`, `ReplicatedStorage.Remotes.DealDamage`, `ReplicatedStorage.Remotes.ClaimPlot`  
-**Generated:** 2026-12-18 by rbx-remote-audit (static analysis + Studio playtest attacks)
+**Generated:** 2026-12-18 by RemoteGuard (static analysis + Studio playtest attacks)
 
 Generated from the eval run: static findings from audit_remote plus the strongest playtest finding per rule from check_run.
 
@@ -117,7 +117,7 @@ victim.Humanoid.Health: 100 -> 90
 **Attack** `F03.A06_other_players_instance_p1`: target: another player's character model (decoy)
 
 ```lua
-game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace:FindFirstChild("__AuditVictim"), 10)
+game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace:FindFirstChild("__RemoteGuardVictim"), 10)
 ```
 
 ## 6. 🟥 CRITICAL: Playtest confirmed: damage: a string where another type is expected
@@ -135,7 +135,7 @@ victim.Humanoid.Health: 100 -> 99
 **Attack** `F03.A14_wrong_type_p2`: damage: a string where another type is expected
 
 ```lua
-game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__AuditVictim, "1")
+game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, "1")
 ```
 
 ## 7. 🟥 CRITICAL: Playtest confirmed: damage: NaN (fails every comparison, so it slips past range checks)
@@ -153,7 +153,7 @@ victim.Humanoid.Health: 100 -> "NaN"
 **Attack** `F03.A17_nan_p2`: damage: NaN (fails every comparison, so it slips past range checks)
 
 ```lua
-game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 0/0)
+game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 0/0)
 ```
 
 ## 8. 🟥 CRITICAL: Playtest confirmed: damage: negative number
@@ -171,7 +171,7 @@ victim.Humanoid.Health: 100 -> 101
 **Attack** `F03.A20_negative_p2`: damage: negative number
 
 ```lua
-game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__AuditVictim, -1)
+game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, -1)
 ```
 
 ## 9. 🟥 CRITICAL: Handler modifies an Instance chosen by the client: `plot`
@@ -204,7 +204,7 @@ victim@OwnerUserId: -1 -> 12345678
 **Attack** `F11.A06_other_players_instance_p1`: plot: another player's character model (decoy)
 
 ```lua
-game:GetService("ReplicatedStorage").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild("__AuditVictim"))
+game:GetService("ReplicatedStorage").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild("__RemoteGuardVictim"))
 ```
 
 ## 11. 🟧 HIGH: No runtime type check on `itemName`
@@ -270,7 +270,7 @@ victim.Humanoid.Health: 100 -> 0
 **Attack** `F03.A25_spam_burst`: Valid call fired 30 times in one frame (auto-clicker / exploit loop)
 
 ```lua
-for _ = 1, 30 do game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 10) end
+for _ = 1, 30 do game:GetService("ReplicatedStorage").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 10) end
 ```
 
 ## 18. 🟧 HIGH: No runtime type check on `plot`
@@ -332,7 +332,7 @@ player.leaderstats.Coins: 100 -> 50
 **Attack** `F01.A09_weird_string_p1`: itemName: the name of another player's object
 
 ```lua
-game:GetService("ReplicatedStorage").Remotes.BuyItem:FireServer("__AuditVictim", 50)
+game:GetService("ReplicatedStorage").Remotes.BuyItem:FireServer("__RemoteGuardVictim", 50)
 ```
 
 ## 22. 🟨 MEDIUM: Playtest confirmed: price: -infinity
@@ -372,4 +372,4 @@ The handler changes stats, inventory or health but never checks the round/phase,
 
 ---
 
-_Only audit games you own, in Studio playtests. rbx-remote-audit never connects to live servers._
+_Only audit games you own, in Studio playtests. RemoteGuard never connects to live servers._

@@ -1,6 +1,6 @@
 -- @remote MeleeHit
 -- @kind Event
--- @baseline workspace.__AuditVictim
+-- @baseline workspace.__RemoteGuardVictim
 -- Safe: target type/class check, resolved to a player, team + distance check,
 -- server-side damage, per-player cooldown, attacker must be alive.
 local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")

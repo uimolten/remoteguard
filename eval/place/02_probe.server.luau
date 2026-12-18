@@ -1,10 +1,10 @@
 --!nonstrict
--- rbx-remote-audit SERVER PROBE. Run with execute_luau datamodel_type="Server" during a playtest.
+-- RemoteGuard SERVER PROBE. Run with execute_luau datamodel_type="Server" during a playtest.
 -- Creates a decoy "other player", a marker remote, and records state before/after each attack.
 -- Everything it creates lives only in the playtest DataModel and disappears when the playtest stops.
 local RunService = game:GetService("RunService")
-assert(RunService:IsStudio(), "rbx-remote-audit: refusing to run outside a Roblox Studio playtest")
-assert(RunService:IsRunning(), "rbx-remote-audit: start a playtest (start_stop_play) first")
+assert(RunService:IsStudio(), "RemoteGuard: refusing to run outside a Roblox Studio playtest")
+assert(RunService:IsRunning(), "RemoteGuard: start a playtest (start_stop_play) first")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -41,33 +41,33 @@ local function resolveRemote(path: string): Instance?
 end
 
 -- stop a previous probe, if any
-local oldStop = ServerStorage:FindFirstChild("__RemoteAuditStop")
+local oldStop = ServerStorage:FindFirstChild("__RemoteGuardStop")
 if oldStop then oldStop:Fire() oldStop:Destroy() end
-for _, name in { "__RemoteAuditMarker" } do
+for _, name in { "__RemoteGuardMarker" } do
 	local old = ReplicatedStorage:FindFirstChild(name)
 	if old then old:Destroy() end
 end
-local oldResults = ServerStorage:FindFirstChild("__RemoteAuditResults")
+local oldResults = ServerStorage:FindFirstChild("__RemoteGuardResults")
 if oldResults then oldResults:Destroy() end
 
 local resolved = {}
 for _, r in REMOTES do
 	local inst = resolveRemote(r.path)
-	assert(inst, "rbx-remote-audit: remote not found: " .. r.path)
+	assert(inst, "RemoteGuard: remote not found: " .. r.path)
 	resolved[r.path] = inst
 end
 
 local connections = {}
 local stop = Instance.new("BindableEvent")
-stop.Name = "__RemoteAuditStop"
+stop.Name = "__RemoteGuardStop"
 stop.Parent = ServerStorage
 
 -- decoy "other player": a character-like model with a Humanoid, an owned part and currency
 local function buildDecoy(): Model
-	local existing = workspace:FindFirstChild("__AuditVictim")
+	local existing = workspace:FindFirstChild("__RemoteGuardVictim")
 	if existing then existing:Destroy() end
 	local m = Instance.new("Model")
-	m.Name = "__AuditVictim"
+	m.Name = "__RemoteGuardVictim"
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
 	root.Size = Vector3.new(2, 2, 1)
@@ -119,7 +119,7 @@ local function ensureDecoy()
 	local owned = decoy:FindFirstChild("OwnedPart")
 	local ls = decoy:FindFirstChild("leaderstats")
 	local coins = ls and ls:FindFirstChild("Coins")
-	if not (ok and hum and hum.Health == 100 and owned and owned.Parent == decoy and coins and coins.Value == 500 and owned:GetAttribute("OwnerUserId") == -1 and decoy.Name == "__AuditVictim" and owned.Name == "OwnedPart") then
+	if not (ok and hum and hum.Health == 100 and owned and owned.Parent == decoy and coins and coins.Value == 500 and owned:GetAttribute("OwnerUserId") == -1 and decoy.Name == "__RemoteGuardVictim" and owned.Name == "OwnedPart") then
 		decoy = buildDecoy()
 	end
 end
@@ -258,7 +258,7 @@ end
 local results = {}
 local current = nil
 local resultsValue = Instance.new("StringValue")
-resultsValue.Name = "__RemoteAuditResults"
+resultsValue.Name = "__RemoteGuardResults"
 resultsValue.Parent = ServerStorage
 
 local function store()
@@ -271,13 +271,13 @@ local function store()
 	if ok then
 		resultsValue.Value = json
 	else
-		warn("rbx-remote-audit: could not encode results: " .. tostring(json))
+		warn("RemoteGuard: could not encode results: " .. tostring(json))
 	end
 end
 store()
 
 local marker = Instance.new("RemoteEvent")
-marker.Name = "__RemoteAuditMarker"
+marker.Name = "__RemoteGuardMarker"
 marker.Parent = ReplicatedStorage
 
 for path, remote in resolved do
@@ -296,9 +296,9 @@ for path, remote in resolved do
 	end
 end
 
--- optional: a test place can provide ServerStorage.__AuditReset (BindableFunction(player, "attack" | "remote"))
+-- optional: a test place can provide ServerStorage.__RemoteGuardReset (BindableFunction(player, "attack" | "remote"))
 -- to restore the player's state before each attack and between remotes
-local resetHook = ServerStorage:FindFirstChild("__AuditReset")
+local resetHook = ServerStorage:FindFirstChild("__RemoteGuardReset")
 
 table.insert(connections, marker.OnServerEvent:Connect(function(plr, op, id, meta)
 	if typeof(op) ~= "string" or typeof(id) ~= "string" then return end
@@ -358,6 +358,6 @@ end))
 
 local names = {}
 for _, remote in resolved do table.insert(names, remote:GetFullName()) end
-local msg = string.format("rbx-remote-audit probe installed on %d remote(s): %s", #names, table.concat(names, ", "))
+local msg = string.format("RemoteGuard probe installed on %d remote(s): %s", #names, table.concat(names, ", "))
 print(msg)
 return msg

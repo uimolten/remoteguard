@@ -1,6 +1,6 @@
 -- @remote OpenChest
 -- @kind Event
--- @baseline workspace.__AuditVictim.OwnedPart
+-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 -- Held-out safe: named handler, chest must be tagged, unopened, and in reach.
 local CollectionService = game:GetService("CollectionService")
 local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")

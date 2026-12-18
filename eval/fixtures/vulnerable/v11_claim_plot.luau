@@ -1,7 +1,7 @@
 -- @remote ClaimPlot
 -- @kind Event
 -- @expect CLIENT_INSTANCE_TRUST, NO_STATE_CHECK
--- @baseline workspace.__AuditVictim.OwnedPart
+-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 -- Planted bug: steals plots that are already owned.
 local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 local last = {}

@@ -1,5 +1,5 @@
 --!nonstrict
--- rbx-remote-audit EVAL SETUP. Run with execute_luau datamodel_type="Server" during a playtest.
+-- RemoteGuard EVAL SETUP. Run with execute_luau datamodel_type="Server" during a playtest.
 -- Installs every eval fixture remote + a test environment in the running playtest only.
 local RunService = game:GetService("RunService")
 assert(RunService:IsStudio() and RunService:IsRunning(), "run inside a Studio playtest")
@@ -130,8 +130,8 @@ local function resetPlayer(player: Player, scope: string?)
 end
 for _, p in Players:GetPlayers() do resetPlayer(p, "remote") end
 
-local hook = ServerStorage:FindFirstChild("__AuditReset") or Instance.new("BindableFunction")
-hook.Name = "__AuditReset"
+local hook = ServerStorage:FindFirstChild("__RemoteGuardReset") or Instance.new("BindableFunction")
+hook.Name = "__RemoteGuardReset"
 hook.Parent = ServerStorage
 hook.OnInvoke = function(player, scope)
 	resetPlayer(player, scope)
@@ -193,7 +193,7 @@ task.spawn(function()
 		-- @remote DealDamage
 		-- @kind Event
 		-- @expect CLIENT_INSTANCE_TRUST, TRUSTED_CLIENT_VALUE
-		-- @baseline workspace.__AuditVictim, 10
+		-- @baseline workspace.__RemoteGuardVictim, 10
 		-- Planted bug: client chooses the victim and the damage.
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 		
@@ -214,7 +214,7 @@ task.spawn(function()
 		-- @remote DeleteBlock
 		-- @kind Event
 		-- @expect CLIENT_INSTANCE_TRUST
-		-- @baseline workspace.__AuditVictim.OwnedPart
+		-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 		-- Planted bug: checks the class but not who owns the block.
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 		local last = {}
@@ -325,7 +325,7 @@ task.spawn(function()
 		-- @remote EquipTool
 		-- @kind Event
 		-- @expect CLIENT_INSTANCE_TRUST
-		-- @baseline workspace.__AuditVictim.OwnedPart
+		-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 		-- Planted bug: clones whatever instance the client points at (admin tools included).
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 		local last = {}
@@ -348,7 +348,7 @@ task.spawn(function()
 		-- @remote SetSignText
 		-- @kind Event
 		-- @expect CLIENT_INSTANCE_TRUST, UNBOUNDED_STRING
-		-- @baseline workspace.__AuditVictim.OwnedPart, "hello"
+		-- @baseline workspace.__RemoteGuardVictim.OwnedPart, "hello"
 		-- Planted bug: edits any sign, unfiltered, unbounded text.
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 		local last = {}
@@ -370,7 +370,7 @@ task.spawn(function()
 		-- @remote ClaimPlot
 		-- @kind Event
 		-- @expect CLIENT_INSTANCE_TRUST, NO_STATE_CHECK
-		-- @baseline workspace.__AuditVictim.OwnedPart
+		-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 		-- Planted bug: steals plots that are already owned.
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 		local last = {}
@@ -612,7 +612,7 @@ task.spawn(function()
 	local ok, err = pcall(function()
 		-- @remote MeleeHit
 		-- @kind Event
-		-- @baseline workspace.__AuditVictim
+		-- @baseline workspace.__RemoteGuardVictim
 		-- Safe: target type/class check, resolved to a player, team + distance check,
 		-- server-side damage, per-player cooldown, attacker must be alive.
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
@@ -767,7 +767,7 @@ task.spawn(function()
 	local ok, err = pcall(function()
 		-- @remote ClaimPlotSafe
 		-- @kind Event
-		-- @baseline workspace.__AuditVictim.OwnedPart
+		-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 		-- Safe: plot must be one of the map's plots, unowned, and the player can only own one.
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 		local plotsFolder = workspace:WaitForChild("Plots")
@@ -901,7 +901,7 @@ task.spawn(function()
 	local ok, err = pcall(function()
 		-- @remote OpenChest
 		-- @kind Event
-		-- @baseline workspace.__AuditVictim.OwnedPart
+		-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 		-- Held-out safe: named handler, chest must be tagged, unopened, and in reach.
 		local CollectionService = game:GetService("CollectionService")
 		local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")

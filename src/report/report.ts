@@ -38,7 +38,7 @@ export function writeReport(findings: Finding[], opts: ReportOptions = {}): stri
   out.push(`# ${opts.title ?? "Roblox remote security report"}`, "");
   if (opts.place) out.push(`**Place:** ${opts.place}  `);
   out.push(`**Remotes:** ${remotes.length ? remotes.map((r) => `\`${r}\``).join(", ") : "none"}  `);
-  out.push(`**Generated:** ${new Date().toISOString().slice(0, 10)} by rbx-remote-audit (static analysis + Studio playtest attacks)`, "");
+  out.push(`**Generated:** ${new Date().toISOString().slice(0, 10)} by RemoteGuard (static analysis + Studio playtest attacks)`, "");
   if (opts.notes) out.push(opts.notes, "");
 
   out.push("## Summary", "", "| Severity | Count |", "|---|---|");
@@ -73,6 +73,6 @@ export function writeReport(findings: Finding[], opts: ReportOptions = {}): stri
     if (f.fix) out.push(`**Suggested fix:** ${f.fix}`, "");
   });
 
-  out.push("---", "", "_Only audit games you own, in Studio playtests. rbx-remote-audit never connects to live servers._", "");
+  out.push("---", "", "_Only audit games you own, in Studio playtests. RemoteGuard never connects to live servers._", "");
   return out.join("\n");
 }

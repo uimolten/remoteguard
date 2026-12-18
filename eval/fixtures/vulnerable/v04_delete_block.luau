@@ -1,7 +1,7 @@
 -- @remote DeleteBlock
 -- @kind Event
 -- @expect CLIENT_INSTANCE_TRUST
--- @baseline workspace.__AuditVictim.OwnedPart
+-- @baseline workspace.__RemoteGuardVictim.OwnedPart
 -- Planted bug: checks the class but not who owns the block.
 local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
 local last = {}

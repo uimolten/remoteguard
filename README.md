@@ -1,4 +1,4 @@
-# rbx-remote-audit
+# RemoteGuard
 
 An MCP server that finds exploitable `RemoteEvent` and `RemoteFunction` handlers in Roblox games you own.
 
@@ -22,8 +22,8 @@ This server never talks to Studio itself. It only analyses code and generates Lu
 Requires Node 20+.
 
 ```powershell
-git clone <this repo> rbx-remote-audit
-cd rbx-remote-audit
+git clone https://github.com/uimolten/remoteguard.git
+cd remoteguard
 npm install
 npm run build
 npm test
@@ -36,7 +36,7 @@ Inside this folder, `.mcp.json` already registers the server for the project. Cl
 To make it available in every project, register it at user scope, replacing the path with your own:
 
 ```powershell
-claude mcp add --scope user rbx-remote-audit -- node C:\path\to\rbx-remote-audit\dist\index.js
+claude mcp add --scope user remoteguard -- node C:\path\to\remoteguard\dist\index.js
 ```
 
 You also need the Roblox Studio MCP connected, with Studio open on the place you want to test.
@@ -60,7 +60,7 @@ The playtest workflow, all through the Studio MCP:
 4. `execute_luau` (Server) with `collect_luau`, then pass its output to `check_run`.
 5. Pass the findings to `write_report`, then stop the playtest.
 
-If the place needs a known starting state between attacks, add a `BindableFunction` named `ServerStorage.__AuditReset`. The probe calls it with `(player, "attack")` before every attack and `(player, "remote")` between remotes.
+If the place needs a known starting state between attacks, add a `BindableFunction` named `ServerStorage.__RemoteGuardReset`. The probe calls it with `(player, "attack")` before every attack and `(player, "remote")` between remotes.
 
 ## Example conversation
 

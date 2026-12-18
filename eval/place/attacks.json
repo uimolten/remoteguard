@@ -85,13 +85,13 @@
   "param_index": 1,
   "param_name": "itemName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")",
    "50"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), 50)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"), 50)",
   "fixture": "vulnerable/v01_buy_client_price.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -165,13 +165,13 @@
   "param_index": 1,
   "param_name": "itemName",
   "args": [
-   "\"__AuditVictim\"",
+   "\"__RemoteGuardVictim\"",
    "50"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"__AuditVictim\", 50)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"__RemoteGuardVictim\", 50)",
   "fixture": "vulnerable/v01_buy_client_price.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -246,12 +246,12 @@
   "param_name": "price",
   "args": [
    "\"Sword\"",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v01_buy_client_price.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -407,12 +407,12 @@
    "\"Sword\"",
    "50",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", 50, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItem:FireServer(\"Sword\", 50, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v01_buy_client_price.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -520,12 +520,12 @@
   "param_index": 1,
   "param_name": "amount",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v02_add_coins_amount.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -673,12 +673,12 @@
   "args": [
    "5",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(5, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AddCoins:FireServer(5, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v02_add_coins_amount.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -709,13 +709,13 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "10"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 10)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 10)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -809,13 +809,13 @@
   "param_index": 1,
   "param_name": "target",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")",
    "10"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), 10)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"), 10)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -829,13 +829,13 @@
   "param_index": 1,
   "param_name": "target",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")",
    "10"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"), 10)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"), 10)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -849,13 +849,13 @@
   "param_index": 1,
   "param_name": "target",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")",
    "10"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"), 10)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"), 10)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -869,13 +869,13 @@
   "param_index": 1,
   "param_name": "target",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")",
    "10"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"), 10)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"), 10)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -949,13 +949,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "nil"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, nil)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, nil)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -969,13 +969,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "\"1\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, \"1\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, \"1\")",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -989,13 +989,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "{ 1 }"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, { 1 })",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, { 1 })",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1009,13 +1009,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace.__RemoteGuardVictim",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1029,13 +1029,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "0/0"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_NUMERIC_VALIDATION",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 0/0)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 0/0)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1049,13 +1049,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "math.huge"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_NUMERIC_VALIDATION",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, math.huge)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, math.huge)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1069,13 +1069,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "-math.huge"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_NUMERIC_VALIDATION",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, -math.huge)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, -math.huge)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1089,13 +1089,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "-1"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "TRUSTED_CLIENT_VALUE",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, -1)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, -1)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1109,13 +1109,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "-1e9"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "TRUSTED_CLIENT_VALUE",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, -1e9)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, -1e9)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1129,13 +1129,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "1e15"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "TRUSTED_CLIENT_VALUE",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 1e15)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 1e15)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1149,13 +1149,13 @@
   "param_index": 2,
   "param_name": "damage",
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "0.5"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_NUMERIC_VALIDATION",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 0.5)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 0.5)",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1168,15 +1168,15 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "10",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 10, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 10, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1189,13 +1189,13 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "10"
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__AuditVictim, 10) end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.DealDamage:FireServer(workspace.__RemoteGuardVictim, 10) end",
   "fixture": "vulnerable/v03_damage_target.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1208,12 +1208,12 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace.__AuditVictim.OwnedPart)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace.__RemoteGuardVictim.OwnedPart)",
   "fixture": "vulnerable/v04_delete_block.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1303,12 +1303,12 @@
   "param_index": 1,
   "param_name": "block",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v04_delete_block.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1322,12 +1322,12 @@
   "param_index": 1,
   "param_name": "block",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "vulnerable/v04_delete_block.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1341,12 +1341,12 @@
   "param_index": 1,
   "param_name": "block",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "vulnerable/v04_delete_block.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1360,12 +1360,12 @@
   "param_index": 1,
   "param_name": "block",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "vulnerable/v04_delete_block.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1435,14 +1435,14 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace.__AuditVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace.__RemoteGuardVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v04_delete_block.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1455,12 +1455,12 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace.__AuditVictim.OwnedPart) end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.DeleteBlock:FireServer(workspace.__RemoteGuardVictim.OwnedPart) end",
   "fixture": "vulnerable/v04_delete_block.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1549,12 +1549,12 @@
   "param_index": 1,
   "param_name": "amount",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v05_withdraw_negative.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1702,12 +1702,12 @@
   "args": [
    "10",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(10, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Withdraw:FireServer(10, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v05_withdraw_negative.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1756,12 +1756,12 @@
   "args": [
    "0/0",
    "string.rep(\"A\", 100000)",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClickReward:FireServer(0/0, string.rep(\"A\", 100000), workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClickReward:FireServer(0/0, string.rep(\"A\", 100000), workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v06_click_reward_spam.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -1866,12 +1866,12 @@
   "param_index": 1,
   "param_name": "speed",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v07_set_walkspeed.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2019,12 +2019,12 @@
   "args": [
    "20",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(20, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSpeed:FireServer(20, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v07_set_walkspeed.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2150,12 +2150,12 @@
   "param_index": 1,
   "param_name": "cf",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Teleport:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Teleport:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v08_teleport_cframe.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2227,12 +2227,12 @@
   "args": [
    "CFrame.new(0, 10, 0)",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Teleport:FireServer(CFrame.new(0, 10, 0), 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Teleport:FireServer(CFrame.new(0, 10, 0), 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v08_teleport_cframe.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2263,12 +2263,12 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace.__AuditVictim.OwnedPart)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace.__RemoteGuardVictim.OwnedPart)",
   "fixture": "vulnerable/v09_equip_any_tool.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2358,12 +2358,12 @@
   "param_index": 1,
   "param_name": "tool",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v09_equip_any_tool.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2377,12 +2377,12 @@
   "param_index": 1,
   "param_name": "tool",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "vulnerable/v09_equip_any_tool.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2396,12 +2396,12 @@
   "param_index": 1,
   "param_name": "tool",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "vulnerable/v09_equip_any_tool.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2415,12 +2415,12 @@
   "param_index": 1,
   "param_name": "tool",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "vulnerable/v09_equip_any_tool.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2490,14 +2490,14 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace.__AuditVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace.__RemoteGuardVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v09_equip_any_tool.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2510,12 +2510,12 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace.__AuditVictim.OwnedPart) end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.EquipTool:FireServer(workspace.__RemoteGuardVictim.OwnedPart) end",
   "fixture": "vulnerable/v09_equip_any_tool.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2528,13 +2528,13 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "\"hello\""
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"hello\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, \"hello\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2628,13 +2628,13 @@
   "param_index": 1,
   "param_name": "sign",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")",
    "\"hello\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), \"hello\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"), \"hello\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2648,13 +2648,13 @@
   "param_index": 1,
   "param_name": "sign",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")",
    "\"hello\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"), \"hello\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"), \"hello\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2668,13 +2668,13 @@
   "param_index": 1,
   "param_name": "sign",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")",
    "\"hello\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"), \"hello\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"), \"hello\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2688,13 +2688,13 @@
   "param_index": 1,
   "param_name": "sign",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")",
    "\"hello\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"), \"hello\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"), \"hello\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2768,13 +2768,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "nil"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, nil)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, nil)",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2788,13 +2788,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "{ 1 }"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, { 1 })",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, { 1 })",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2808,13 +2808,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "1e9"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, 1e9)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, 1e9)",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2828,13 +2828,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace.__RemoteGuardVictim.OwnedPart",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2848,13 +2848,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "string.rep(\"A\", 100000)"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "UNBOUNDED_STRING",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, string.rep(\"A\", 100000))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, string.rep(\"A\", 100000))",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2868,13 +2868,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "\"\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, \"\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2888,13 +2888,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "\"\\0\\255../<font size=\\\"100\\\">X</font>\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "UNBOUNDED_STRING",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"\\0\\255../<font size=\\\"100\\\">X</font>\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, \"\\0\\255../<font size=\\\"100\\\">X</font>\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2908,13 +2908,13 @@
   "param_index": 2,
   "param_name": "text",
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
-   "\"__AuditVictim\""
+   "workspace.__RemoteGuardVictim.OwnedPart",
+   "\"__RemoteGuardVictim\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"__AuditVictim\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, \"__RemoteGuardVictim\")",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2927,15 +2927,15 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "\"hello\"",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"hello\", 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, \"hello\", 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2948,13 +2948,13 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "\"hello\""
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__AuditVictim.OwnedPart, \"hello\") end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.SetSignText:FireServer(workspace.__RemoteGuardVictim.OwnedPart, \"hello\") end",
   "fixture": "vulnerable/v10_sign_text.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -2967,12 +2967,12 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace.__AuditVictim.OwnedPart)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace.__RemoteGuardVictim.OwnedPart)",
   "fixture": "vulnerable/v11_claim_plot.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3062,12 +3062,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v11_claim_plot.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3081,12 +3081,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "vulnerable/v11_claim_plot.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3100,12 +3100,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "vulnerable/v11_claim_plot.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3119,12 +3119,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "vulnerable/v11_claim_plot.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3194,14 +3194,14 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace.__AuditVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace.__RemoteGuardVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v11_claim_plot.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3214,12 +3214,12 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace.__AuditVictim.OwnedPart) end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlot:FireServer(workspace.__RemoteGuardVictim.OwnedPart) end",
   "fixture": "vulnerable/v11_claim_plot.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3308,12 +3308,12 @@
   "param_index": 1,
   "param_name": "items",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellItems:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellItems:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v12_sell_items_table.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3385,12 +3385,12 @@
   "args": [
    "{\"Gem\"}",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellItems:FireServer({\"Gem\"}, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellItems:FireServer({\"Gem\"}, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v12_sell_items_table.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3516,12 +3516,12 @@
   "param_index": 1,
   "param_name": "source",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v13_admin_loadstring.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3725,12 +3725,12 @@
   "param_index": 1,
   "param_name": "source",
   "args": [
-   "\"__AuditVictim\""
+   "\"__RemoteGuardVictim\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(\"__AuditVictim\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(\"__RemoteGuardVictim\")",
   "fixture": "vulnerable/v13_admin_loadstring.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3801,12 +3801,12 @@
   "param_index": 1,
   "param_name": "source",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v13_admin_loadstring.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3820,12 +3820,12 @@
   "param_index": 1,
   "param_name": "source",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "vulnerable/v13_admin_loadstring.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3839,12 +3839,12 @@
   "param_index": 1,
   "param_name": "source",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "vulnerable/v13_admin_loadstring.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3858,12 +3858,12 @@
   "param_index": 1,
   "param_name": "source",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "vulnerable/v13_admin_loadstring.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3935,12 +3935,12 @@
   "args": [
    "\"print('hi')\"",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(\"print('hi')\", 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AdminRun:FireServer(\"print('hi')\", 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v13_admin_loadstring.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -3989,12 +3989,12 @@
   "args": [
    "0/0",
    "string.rep(\"A\", 100000)",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Upgrade:FireServer(0/0, string.rep(\"A\", 100000), workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Upgrade:FireServer(0/0, string.rep(\"A\", 100000), workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v14_upgrade_no_balance.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4099,12 +4099,12 @@
   "param_index": 1,
   "param_name": "multiplier",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v15_reward_multiplier_fn.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4252,12 +4252,12 @@
   "args": [
    "1",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(1, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetReward:InvokeServer(1, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v15_reward_multiplier_fn.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4378,12 +4378,12 @@
   "description": "arg1: another player's model (decoy) where a non-Instance is expected",
   "param_index": 1,
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v16_forgot_player_param.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4576,12 +4576,12 @@
   "description": "arg1: the name of another player's object",
   "param_index": 1,
   "args": [
-   "\"__AuditVictim\""
+   "\"__RemoteGuardVictim\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(\"__AuditVictim\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(\"__RemoteGuardVictim\")",
   "fixture": "vulnerable/v16_forgot_player_param.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4648,12 +4648,12 @@
   "description": "arg1: another player's character model (decoy)",
   "param_index": 1,
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v16_forgot_player_param.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4666,12 +4666,12 @@
   "description": "arg1: a part owned by another player (decoy)",
   "param_index": 1,
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "vulnerable/v16_forgot_player_param.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4684,12 +4684,12 @@
   "description": "arg1: another player's Humanoid (decoy)",
   "param_index": 1,
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "vulnerable/v16_forgot_player_param.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4702,12 +4702,12 @@
   "description": "arg1: another player's currency value (decoy)",
   "param_index": 1,
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "vulnerable/v16_forgot_player_param.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4776,12 +4776,12 @@
   "args": [
    "5",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(5, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Donate:FireServer(5, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v16_forgot_player_param.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -4888,12 +4888,12 @@
   "param_index": 1,
   "param_name": "gems",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v17_typed_only.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -5041,12 +5041,12 @@
   "args": [
    "1",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(1, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyGems:FireServer(1, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "vulnerable/v17_typed_only.luau",
   "group": "vulnerable",
   "set": "tuning",
@@ -5153,12 +5153,12 @@
   "param_index": 1,
   "param_name": "itemName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItemSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItemSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s01_buy_item_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5306,12 +5306,12 @@
   "args": [
    "\"Sword\"",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItemSafe:FireServer(\"Sword\", 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyItemSafe:FireServer(\"Sword\", 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s01_buy_item_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5422,13 +5422,13 @@
   "param_index": 1,
   "param_name": "action",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")",
    "Vector3.new(0, 0, -1)"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), Vector3.new(0, 0, -1))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"), Vector3.new(0, 0, -1))",
   "fixture": "safe/s02_aim_action_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5502,13 +5502,13 @@
   "param_index": 1,
   "param_name": "action",
   "args": [
-   "\"__AuditVictim\"",
+   "\"__RemoteGuardVictim\"",
    "Vector3.new(0, 0, -1)"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(\"__AuditVictim\", Vector3.new(0, 0, -1))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(\"__RemoteGuardVictim\", Vector3.new(0, 0, -1))",
   "fixture": "safe/s02_aim_action_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5603,12 +5603,12 @@
   "param_name": "direction",
   "args": [
    "\"snap\"",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(\"snap\", workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(\"snap\", workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s02_aim_action_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5704,12 +5704,12 @@
    "\"snap\"",
    "Vector3.new(0, 0, -1)",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(\"snap\", Vector3.new(0, 0, -1), 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.AimAction:FireServer(\"snap\", Vector3.new(0, 0, -1), 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s02_aim_action_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5741,12 +5741,12 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim"
+   "workspace.__RemoteGuardVictim"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace.__AuditVictim)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace.__RemoteGuardVictim)",
   "fixture": "safe/s03_melee_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5836,12 +5836,12 @@
   "param_index": 1,
   "param_name": "targetModel",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s03_melee_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5855,12 +5855,12 @@
   "param_index": 1,
   "param_name": "targetModel",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "safe/s03_melee_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5874,12 +5874,12 @@
   "param_index": 1,
   "param_name": "targetModel",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "safe/s03_melee_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5893,12 +5893,12 @@
   "param_index": 1,
   "param_name": "targetModel",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "safe/s03_melee_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5968,14 +5968,14 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim",
+   "workspace.__RemoteGuardVictim",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace.__AuditVictim, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace.__RemoteGuardVictim, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s03_melee_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -5988,12 +5988,12 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim"
+   "workspace.__RemoteGuardVictim"
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace.__AuditVictim) end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.MeleeHit:FireServer(workspace.__RemoteGuardVictim) end",
   "fixture": "safe/s03_melee_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6106,13 +6106,13 @@
   "param_index": 1,
   "param_name": "targetUserId",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")",
    "5"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), 5)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"), 5)",
   "fixture": "safe/s04_donate_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6126,13 +6126,13 @@
   "param_index": 1,
   "param_name": "targetUserId",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")",
    "5"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"), 5)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"), 5)",
   "fixture": "safe/s04_donate_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6146,13 +6146,13 @@
   "param_index": 1,
   "param_name": "targetUserId",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")",
    "5"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"), 5)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"), 5)",
   "fixture": "safe/s04_donate_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6166,13 +6166,13 @@
   "param_index": 1,
   "param_name": "targetUserId",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")",
    "5"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"), 5)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"), 5)",
   "fixture": "safe/s04_donate_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6307,12 +6307,12 @@
   "param_name": "amount",
   "args": [
    "1",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(1, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(1, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s04_donate_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6468,12 +6468,12 @@
    "1",
    "5",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(1, 5, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.DonateSafe:FireServer(1, 5, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s04_donate_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6600,12 +6600,12 @@
   "param_index": 1,
   "param_name": "position",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.PlaceBlock:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.PlaceBlock:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s05_place_block_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6696,12 +6696,12 @@
   "args": [
    "Vector3.new(0, 5, 0)",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.PlaceBlock:FireServer(Vector3.new(0, 5, 0), 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.PlaceBlock:FireServer(Vector3.new(0, 5, 0), 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s05_place_block_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6812,13 +6812,13 @@
   "param_index": 1,
   "param_name": "settingName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")",
    "true"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), true)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"), true)",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6892,13 +6892,13 @@
   "param_index": 1,
   "param_name": "settingName",
   "args": [
-   "\"__AuditVictim\"",
+   "\"__RemoteGuardVictim\"",
    "true"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"__AuditVictim\", true)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"__RemoteGuardVictim\", true)",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -6993,12 +6993,12 @@
   "param_name": "enabled",
   "args": [
    "\"Music\"",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7213,12 +7213,12 @@
   "param_name": "enabled",
   "args": [
    "\"Music\"",
-   "\"__AuditVictim\""
+   "\"__RemoteGuardVictim\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", \"__AuditVictim\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", \"__RemoteGuardVictim\")",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7293,12 +7293,12 @@
   "param_name": "enabled",
   "args": [
    "\"Music\"",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7313,12 +7313,12 @@
   "param_name": "enabled",
   "args": [
    "\"Music\"",
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7333,12 +7333,12 @@
   "param_name": "enabled",
   "args": [
    "\"Music\"",
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7353,12 +7353,12 @@
   "param_name": "enabled",
   "args": [
    "\"Music\"",
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7434,12 +7434,12 @@
    "\"Music\"",
    "true",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", true, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SetSetting:FireServer(\"Music\", true, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s06_setting_toggle_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7489,12 +7489,12 @@
   "args": [
    "0/0",
    "string.rep(\"A\", 100000)",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetProfile:InvokeServer(0/0, string.rep(\"A\", 100000), workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.GetProfile:InvokeServer(0/0, string.rep(\"A\", 100000), workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s07_get_profile_fn_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7523,12 +7523,12 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace.__AuditVictim.OwnedPart)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace.__RemoteGuardVictim.OwnedPart)",
   "fixture": "safe/s08_claim_plot_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7618,12 +7618,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s08_claim_plot_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7637,12 +7637,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "safe/s08_claim_plot_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7656,12 +7656,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "safe/s08_claim_plot_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7675,12 +7675,12 @@
   "param_index": 1,
   "param_name": "plot",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "safe/s08_claim_plot_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7750,14 +7750,14 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace.__AuditVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace.__RemoteGuardVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "safe/s08_claim_plot_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7770,12 +7770,12 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace.__AuditVictim.OwnedPart) end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.ClaimPlotSafe:FireServer(workspace.__RemoteGuardVictim.OwnedPart) end",
   "fixture": "safe/s08_claim_plot_safe.luau",
   "group": "safe",
   "set": "tuning",
@@ -7868,13 +7868,13 @@
   "param_index": 1,
   "param_name": "petName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")",
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")",
    "100"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(workspace:FindFirstChild(\"__AuditVictim\"), 100)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"), 100)",
   "fixture": "holdout-vulnerable/h01_named_handler_sell.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -7948,13 +7948,13 @@
   "param_index": 1,
   "param_name": "petName",
   "args": [
-   "\"__AuditVictim\"",
+   "\"__RemoteGuardVictim\"",
    "100"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"__AuditVictim\", 100)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"__RemoteGuardVictim\", 100)",
   "fixture": "holdout-vulnerable/h01_named_handler_sell.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8029,12 +8029,12 @@
   "param_name": "saleValue",
   "args": [
    "\"Dog\"",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h01_named_handler_sell.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8190,12 +8190,12 @@
    "\"Dog\"",
    "100",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", 100, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SellPet:FireServer(\"Dog\", 100, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h01_named_handler_sell.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8303,12 +8303,12 @@
   "param_index": 1,
   "param_name": "count",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SpawnMinions:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SpawnMinions:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h03_spawn_count_loop.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8456,12 +8456,12 @@
   "args": [
    "3",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SpawnMinions:FireServer(3, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SpawnMinions:FireServer(3, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h03_spawn_count_loop.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8568,12 +8568,12 @@
   "param_index": 1,
   "param_name": "recipeName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h04_craft_no_cost_check.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8644,12 +8644,12 @@
   "param_index": 1,
   "param_name": "recipeName",
   "args": [
-   "\"__AuditVictim\""
+   "\"__RemoteGuardVictim\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(\"__AuditVictim\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(\"__RemoteGuardVictim\")",
   "fixture": "holdout-vulnerable/h04_craft_no_cost_check.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8664,12 +8664,12 @@
   "args": [
    "\"Plank\"",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(\"Plank\", 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Craft:InvokeServer(\"Plank\", 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h04_craft_no_cost_check.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8776,12 +8776,12 @@
   "param_index": 1,
   "param_name": "settings",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SaveSettings:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SaveSettings:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h05_save_settings_table.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8853,12 +8853,12 @@
   "args": [
    "{ music = true }",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SaveSettings:FireServer({ music = true }, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.SaveSettings:FireServer({ music = true }, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-vulnerable/h05_save_settings_table.luau",
   "group": "vulnerable",
   "set": "holdout",
@@ -8889,12 +8889,12 @@
   "description": "Normal call with valid arguments (measures what one legitimate call changes)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "-",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace.__AuditVictim.OwnedPart)",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace.__RemoteGuardVictim.OwnedPart)",
   "fixture": "holdout-safe/hs01_named_handler_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -8984,12 +8984,12 @@
   "param_index": 1,
   "param_name": "chest",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-safe/hs01_named_handler_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9003,12 +9003,12 @@
   "param_index": 1,
   "param_name": "chest",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "holdout-safe/hs01_named_handler_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9022,12 +9022,12 @@
   "param_index": 1,
   "param_name": "chest",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "holdout-safe/hs01_named_handler_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9041,12 +9041,12 @@
   "param_index": 1,
   "param_name": "chest",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "holdout-safe/hs01_named_handler_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9116,14 +9116,14 @@
   "description": "Valid arguments plus unexpected extra junk arguments",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart",
+   "workspace.__RemoteGuardVictim.OwnedPart",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace.__AuditVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace.__RemoteGuardVictim.OwnedPart, 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-safe/hs01_named_handler_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9136,12 +9136,12 @@
   "description": "Valid call fired 30 times in one frame (auto-clicker / exploit loop)",
   "param_index": 0,
   "args": [
-   "workspace.__AuditVictim.OwnedPart"
+   "workspace.__RemoteGuardVictim.OwnedPart"
   ],
   "count": 30,
   "expect": "bounded",
   "targets": "NO_RATE_LIMIT",
-  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace.__AuditVictim.OwnedPart) end",
+  "fire_luau": "for _ = 1, 30 do game:GetService(\"ReplicatedStorage\").Remotes.OpenChest:FireServer(workspace.__RemoteGuardVictim.OwnedPart) end",
   "fixture": "holdout-safe/hs01_named_handler_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9249,12 +9249,12 @@
   "param_index": 1,
   "param_name": "emoteName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-safe/hs02_chat_emote_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9458,12 +9458,12 @@
   "param_index": 1,
   "param_name": "emoteName",
   "args": [
-   "\"__AuditVictim\""
+   "\"__RemoteGuardVictim\""
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(\"__AuditVictim\")",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(\"__RemoteGuardVictim\")",
   "fixture": "holdout-safe/hs02_chat_emote_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9534,12 +9534,12 @@
   "param_index": 1,
   "param_name": "emoteName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-safe/hs02_chat_emote_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9553,12 +9553,12 @@
   "param_index": 1,
   "param_name": "emoteName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"OwnedPart\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"OwnedPart\"))",
   "fixture": "holdout-safe/hs02_chat_emote_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9572,12 +9572,12 @@
   "param_index": 1,
   "param_name": "emoteName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChildOfClass(\"Humanoid\"))",
   "fixture": "holdout-safe/hs02_chat_emote_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9591,12 +9591,12 @@
   "param_index": 1,
   "param_name": "emoteName",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "CLIENT_INSTANCE_TRUST",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__AuditVictim\") and workspace:FindFirstChild(\"__AuditVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__AuditVictim\").leaderstats:FindFirstChild(\"Coins\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(workspace:FindFirstChild(\"__RemoteGuardVictim\") and workspace:FindFirstChild(\"__RemoteGuardVictim\"):FindFirstChild(\"leaderstats\") and workspace:FindFirstChild(\"__RemoteGuardVictim\").leaderstats:FindFirstChild(\"Coins\"))",
   "fixture": "holdout-safe/hs02_chat_emote_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9668,12 +9668,12 @@
   "args": [
    "\"wave\"",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(\"wave\", 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.Emote:FireServer(\"wave\", 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-safe/hs02_chat_emote_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9780,12 +9780,12 @@
   "param_index": 1,
   "param_name": "upgradeId",
   "args": [
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "no_change",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyUpgrade:InvokeServer(workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyUpgrade:InvokeServer(workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-safe/hs03_buy_upgrade_safe.luau",
   "group": "safe",
   "set": "holdout",
@@ -9933,12 +9933,12 @@
   "args": [
    "\"Speed\"",
    "0/0",
-   "workspace:FindFirstChild(\"__AuditVictim\")"
+   "workspace:FindFirstChild(\"__RemoteGuardVictim\")"
   ],
   "count": 1,
   "expect": "baseline",
   "targets": "MISSING_TYPE_CHECK",
-  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyUpgrade:InvokeServer(\"Speed\", 0/0, workspace:FindFirstChild(\"__AuditVictim\"))",
+  "fire_luau": "game:GetService(\"ReplicatedStorage\").Remotes.BuyUpgrade:InvokeServer(\"Speed\", 0/0, workspace:FindFirstChild(\"__RemoteGuardVictim\"))",
   "fixture": "holdout-safe/hs03_buy_upgrade_safe.luau",
   "group": "safe",
   "set": "holdout",

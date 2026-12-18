@@ -45,9 +45,9 @@ describe("generate_attacks", () => {
     }
     expect(g.client_attack_luau).toContain(`{ "A01_baseline", 1, false, 1, 2, "baseline"`);
     expect(g.client_attack_luau).toContain("FireServer");
-    expect(g.server_probe_luau).toContain("__AuditVictim");
+    expect(g.server_probe_luau).toContain("__RemoteGuardVictim");
     expect(g.server_probe_luau).toContain("leaderstats");
-    expect(g.collect_luau).toContain("__RemoteAuditResults");
+    expect(g.collect_luau).toContain("__RemoteGuardResults");
   });
 
   it("uses InvokeServer for RemoteFunctions", () => {

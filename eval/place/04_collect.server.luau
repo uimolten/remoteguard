@@ -1,8 +1,8 @@
--- rbx-remote-audit EVAL COLLECT (compact). Run with execute_luau datamodel_type="Server".
+-- RemoteGuard EVAL COLLECT (compact). Run with execute_luau datamodel_type="Server".
 -- Attacks that changed nothing are sent as "id|sent|received" tokens; the rest as [id, sent, received, before, after].
 -- Save the output as eval/place/results.json and run npm run eval:dynamic (metadata comes from attacks.json).
 local HttpService = game:GetService("HttpService")
-local v = game:GetService("ServerStorage"):FindFirstChild("__RemoteAuditResults")
+local v = game:GetService("ServerStorage"):FindFirstChild("__RemoteGuardResults")
 if not v then return "{}" end
 local data = HttpService:JSONDecode(v.Value)
 local quiet, changed = {}, {}

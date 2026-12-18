@@ -1,10 +1,10 @@
 import type { AttackCase } from "./generate.js";
 
 /** Name of the server-made "other player" stand-in. Solo playtests have no second player. */
-export const DECOY = "__AuditVictim";
-const MARKER = "__RemoteAuditMarker";
-const RESULTS = "__RemoteAuditResults";
-const STOP = "__RemoteAuditStop";
+export const DECOY = "__RemoteGuardVictim";
+const MARKER = "__RemoteGuardMarker";
+const RESULTS = "__RemoteGuardResults";
+const STOP = "__RemoteGuardStop";
 
 /** Luau string literal. */
 export function lstr(s: string): string {
@@ -12,8 +12,8 @@ export function lstr(s: string): string {
 }
 
 const GUARD = `local RunService = game:GetService("RunService")
-assert(RunService:IsStudio(), "rbx-remote-audit: refusing to run outside a Roblox Studio playtest")
-assert(RunService:IsRunning(), "rbx-remote-audit: start a playtest (start_stop_play) first")`;
+assert(RunService:IsStudio(), "RemoteGuard: refusing to run outside a Roblox Studio playtest")
+assert(RunService:IsRunning(), "RemoteGuard: start a playtest (start_stop_play) first")`;
 
 const RESOLVER = `local function resolveRemote(path: string): Instance?
 	local parts = string.split(path, ".")
@@ -49,7 +49,7 @@ export interface ProbeRemote {
 
 export function serverProbeScript(o: { remotes: ProbeRemote[]; watch: string[] }): string {
   return `--!nonstrict
--- rbx-remote-audit SERVER PROBE. Run with execute_luau datamodel_type="Server" during a playtest.
+-- RemoteGuard SERVER PROBE. Run with execute_luau datamodel_type="Server" during a playtest.
 -- Creates a decoy "other player", a marker remote, and records state before/after each attack.
 -- Everything it creates lives only in the playtest DataModel and disappears when the playtest stops.
 ${GUARD}
@@ -76,7 +76,7 @@ if oldResults then oldResults:Destroy() end
 local resolved = {}
 for _, r in REMOTES do
 	local inst = resolveRemote(r.path)
-	assert(inst, "rbx-remote-audit: remote not found: " .. r.path)
+	assert(inst, "RemoteGuard: remote not found: " .. r.path)
 	resolved[r.path] = inst
 end
 
@@ -294,7 +294,7 @@ local function store()
 	if ok then
 		resultsValue.Value = json
 	else
-		warn("rbx-remote-audit: could not encode results: " .. tostring(json))
+		warn("RemoteGuard: could not encode results: " .. tostring(json))
 	end
 end
 store()
@@ -319,9 +319,9 @@ for path, remote in resolved do
 	end
 end
 
--- optional: a test place can provide ServerStorage.__AuditReset (BindableFunction(player, "attack" | "remote"))
+-- optional: a test place can provide ServerStorage.__RemoteGuardReset (BindableFunction(player, "attack" | "remote"))
 -- to restore the player's state before each attack and between remotes
-local resetHook = ServerStorage:FindFirstChild("__AuditReset")
+local resetHook = ServerStorage:FindFirstChild("__RemoteGuardReset")
 
 table.insert(connections, marker.OnServerEvent:Connect(function(plr, op, id, meta)
 	if typeof(op) ~= "string" or typeof(id) ~= "string" then return end
@@ -381,7 +381,7 @@ end))
 
 local names = {}
 for _, remote in resolved do table.insert(names, remote:GetFullName()) end
-local msg = string.format("rbx-remote-audit probe installed on %d remote(s): %s", #names, table.concat(names, ", "))
+local msg = string.format("RemoteGuard probe installed on %d remote(s): %s", #names, table.concat(names, ", "))
 print(msg)
 return msg
 `;
@@ -400,7 +400,7 @@ export function clientScript(o: { attacks: ClientAttack[]; settle: number }): st
     })
     .join("\n");
   return `--!nonstrict
--- rbx-remote-audit CLIENT ATTACKS. Run with execute_luau datamodel_type="Client" during a playtest,
+-- RemoteGuard CLIENT ATTACKS. Run with execute_luau datamodel_type="Client" during a playtest,
 -- after the server probe. Studio playtests only: never run this against a live game.
 ${GUARD}
 local Players = game:GetService("Players")
@@ -413,11 +413,11 @@ local SETTLE = ${o.settle}
 ${RESOLVER}
 
 local marker = ReplicatedStorage:WaitForChild("${MARKER}", 10)
-assert(marker, "rbx-remote-audit: server probe not installed (run server_probe_luau first)")
+assert(marker, "RemoteGuard: server probe not installed (run server_probe_luau first)")
 local remotes = {}
 for _, path in REMOTE_PATHS do
 	remotes[path] = resolveRemote(path)
-	assert(remotes[path], "rbx-remote-audit: remote not found on client: " .. path)
+	assert(remotes[path], "RemoteGuard: remote not found on client: " .. path)
 end
 workspace:WaitForChild("${DECOY}", 5)
 
@@ -479,14 +479,14 @@ for _, a in ATTACKS do
 	marker:FireServer("end", a.id, { sent = sent, errors = errors, returns = returns })
 	task.wait(0.05)
 end
-local msg = string.format("rbx-remote-audit: ran %d attacks (%d calls) against %d remote(s) in %.1fs. Now run collect_luau on the Server.", #ATTACKS, fired, #REMOTE_PATHS, os.clock() - t0)
+local msg = string.format("RemoteGuard: ran %d attacks (%d calls) against %d remote(s) in %.1fs. Now run collect_luau on the Server.", #ATTACKS, fired, #REMOTE_PATHS, os.clock() - t0)
 print(msg)
 return msg
 `;
 }
 
 export function collectScript(): string {
-  return `-- rbx-remote-audit COLLECT. Run with execute_luau datamodel_type="Server". Returns the results JSON.
+  return `-- RemoteGuard COLLECT. Run with execute_luau datamodel_type="Server". Returns the results JSON.
 local v = game:GetService("ServerStorage"):FindFirstChild("${RESULTS}")
 local json = v and v.Value or '{"attacks":[]}'
 print(json)
@@ -495,20 +495,20 @@ return json
 }
 
 export function cleanupScript(): string {
-  return `-- rbx-remote-audit CLEANUP. Run with execute_luau datamodel_type="Server" (stopping the playtest also discards everything).
+  return `-- RemoteGuard CLEANUP. Run with execute_luau datamodel_type="Server" (stopping the playtest also discards everything).
 local ServerStorage = game:GetService("ServerStorage")
 local stop = ServerStorage:FindFirstChild("${STOP}")
 if stop then stop:Fire() stop:Destroy() end
 for _, inst in { workspace:FindFirstChild("${DECOY}"), game:GetService("ReplicatedStorage"):FindFirstChild("${MARKER}"), ServerStorage:FindFirstChild("${RESULTS}") } do
 	if inst then inst:Destroy() end
 end
-return "rbx-remote-audit: probe removed"
+return "RemoteGuard: probe removed"
 `;
 }
 
 /** Luau that lists every remote and the server scripts that handle remotes. Read-only; works in edit mode too. */
 export function discoveryScript(): string {
-  return `-- rbx-remote-audit DISCOVERY. Read-only. Run with execute_luau (edit mode or datamodel_type="Server").
+  return `-- RemoteGuard DISCOVERY. Read-only. Run with execute_luau (edit mode or datamodel_type="Server").
 local HttpService = game:GetService("HttpService")
 local remotes, handlers = {}, {}
 for _, d in game:GetDescendants() do

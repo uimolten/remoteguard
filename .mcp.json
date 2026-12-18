@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "rbx-remote-audit": {
+    "remoteguard": {
       "type": "stdio",
       "command": "node",
       "args": ["dist/index.js"]
