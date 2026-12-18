@@ -78,7 +78,18 @@ function topInsertPoint(code: string): number {
   return 0;
 }
 
+/**
+ * Windows checkouts and Studio exports often use CRLF. Patch on LF text, then give the
+ * patched code and the diff back with the file's own line endings so `git apply` still works.
+ */
 export function suggestFix(code: string, opts: FixOptions = {}): FixResult {
+  if (!code.includes("\r\n")) return suggestFixLf(code, opts);
+  const r = suggestFixLf(code.replace(/\r\n/g, "\n"), opts);
+  const crlf = (t: string) => t.replace(/\r?\n/g, "\r\n");
+  return { ...r, patched_code: r.changed ? crlf(r.patched_code) : code, diff: r.diff ? crlf(r.diff) : r.diff };
+}
+
+function suggestFixLf(code: string, opts: FixOptions): FixResult {
   const min = opts.min_severity ?? "medium";
   const extracted = extractHandlers(code);
   const handlers = (opts.remote_name ? selectHandlers(extracted, opts.remote_name) : extracted.handlers).filter((h) => !h.file);
