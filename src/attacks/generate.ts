@@ -48,7 +48,7 @@ export interface AttackCase {
 
 export interface GenerateOptions {
   remote_path?: string;
-  remote_kind?: "RemoteEvent" | "RemoteFunction";
+  remote_kind?: "RemoteEvent" | "RemoteFunction" | "UnreliableRemoteEvent";
   baseline_args?: string[];
   watch?: string[];
   burst_count?: number;
@@ -59,7 +59,7 @@ export interface GenerateOptions {
 export interface GeneratedAttacks {
   remote_name: string;
   remote_path: string;
-  remote_kind: "RemoteEvent" | "RemoteFunction";
+  remote_kind: "RemoteEvent" | "RemoteFunction" | "UnreliableRemoteEvent";
   inferred_params: { name: string; kind: string }[];
   attacks: AttackCase[];
   server_probe_luau: string;

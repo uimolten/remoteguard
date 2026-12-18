@@ -368,6 +368,25 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string): Ha
       }
     }
 
+    // ---- distance: acting on a world target with no server-side reach check ----
+    if (f.instancey && f.instanceMutationLine !== undefined && !f.proximityChecked && !f.whitelisted) {
+      const combat = /:\s*TakeDamage\s*\(|\.Health\s*[-+]?=|:\s*BreakJoints\s*\(/.test(h.maskedBody) ||
+        /^(target|victim|enemy|npc|mob|monster|hit|hitpart|opponent)$/i.test(f.name);
+      const reachable = /^(door|chest|lever|button|pickup|drop|crate|ore|tree|rock|node|resource|interactable|prompt)$/i.test(f.name);
+      if (combat || reachable) {
+        add({
+          rule: "MISSING_DISTANCE_CHECK",
+          severity: combat ? "high" : "medium",
+          title: `No server-side distance check on \`${f.name}\``,
+          detail: `The handler ${combat ? "damages" : "uses"} the object in \`${f.name}\` without checking how far it is from the player's character, so an exploiter can ${combat ? "hit anyone on the map (kill aura)" : "use it from anywhere on the map"}.`,
+          param: f.name,
+          line: lineAt(h, f.instanceMutationLine),
+          evidence: f.instanceMutationText,
+          fix: `Check reach on the server: \`RemoteValidator.${combat ? "canTarget" : "near"}(${f.name}, ${pl}, MAX_REACH)\` or \`(${f.name}.Position - ${pl}.Character.HumanoidRootPart.Position).Magnitude <= MAX_REACH\`.`,
+        });
+      }
+    }
+
     // ---- numbers: NaN / inf / range ----
     if (f.numeric && f.economySinkLine === undefined && !f.whitelisted) {
       const sink = f.numericSinkLine ?? f.loopBoundLine;

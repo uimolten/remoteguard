@@ -55,6 +55,34 @@ export function impactFor(f: Finding): string {
       return "Players could pay Robux and lose what they bought if the save fails or the server shuts down, because Roblox is told the purchase is done before it is saved.";
     case "RECEIPT_NO_PURCHASE_ID_CHECK":
       return "If Roblox retries a receipt, the same purchase could be granted twice.";
+    case "MISSING_DISTANCE_CHECK":
+      return `An exploiter could ${/damag|hit/i.test(f.detail) ? "hit or kill players anywhere on the map (a \"kill aura\")" : "use this from across the map"} by passing a far-away ${P(f)}.`;
+    case "INTERACTION_NO_DISTANCE_CHECK":
+      return "An exploiter could trigger this from anywhere on the map (no need to walk to it), for example to farm a reward or hit things far away.";
+    case "BACKDOOR_REQUIRE_ASSET_ID":
+    case "BACKDOOR_LOADSTRING":
+    case "BACKDOOR_FENV":
+    case "BACKDOOR_INSERT_ASSET":
+    case "BACKDOOR_OBFUSCATED":
+      return "Whoever made this code (often a free model) could take over your game while it runs: give themselves admin, show ads or inappropriate content, or wreck servers. That can get your game moderated.";
+    case "BACKDOOR_HIDDEN_SCRIPT":
+      return "A script is hiding where you wouldn't look. Free-model backdoors do this so they can run unnoticed.";
+    case "EXPOSED_WEBHOOK":
+      return "Anyone who reads this script can spam or delete your Discord webhook (and Discord may ban it).";
+    case "EXPOSED_SECRET":
+      return "Anyone who reads this script can use your key: spend your quota, read or change your data in that service.";
+    case "EXPOSED_ADMIN_LIST":
+      return "Exploiters can see who your admins are, and any admin check done on the client can be skipped.";
+    case "SERVER_LOGIC_CLIENT_VISIBLE":
+      return "Exploiters can read this server code (DataStore keys, validation rules, admin checks) and use it to plan attacks.";
+    case "DS_NO_PCALL":
+      return "When Roblox's DataStores hiccup, this load or save just fails and players lose progress.";
+    case "DS_SETASYNC_PLAYER_DATA":
+      return "A player who rejoins quickly, or whose load failed, can have their newer progress overwritten with old or empty data.";
+    case "DS_NO_BINDTOCLOSE":
+      return "When a server shuts down, players in it can lose their latest progress and purchases.";
+    case "DS_NO_SESSION_LOCK":
+      return "Players could duplicate items: trade or spend them in one server, rejoin another that still has the old copy, and keep both.";
     default:
       return f.detail;
   }
