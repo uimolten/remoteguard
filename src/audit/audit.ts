@@ -4,7 +4,7 @@ import { withImpact } from "./impact.js";
 import { type Finding, type Severity, sortFindings } from "../types.js";
 import { analyzeParam, ECON_WORDS, type ParamFacts } from "./params.js";
 
-const PLAYER_NAMES = /^(player|plr|p|client|sender|who|user|caller|plyr|ply|requester|source|localplayer|_|_player|firer|owner|pl|speaker)$/i;
+const PLAYER_NAMES = /^(player|plr|p|client|sender|who|user|caller|plyr|ply|requester|source|localplayer|_|_player|firer|owner|pl|speaker|reporter|voter|buyer|seller|attacker|shooter|caster|giver|requestor|invoker|actor)$/i;
 const ECON_RE = new RegExp(`(${ECON_WORDS})`, "i");
 
 export interface HandlerReport {

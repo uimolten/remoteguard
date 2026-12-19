@@ -1,4 +1,4 @@
-import { escapeRe } from "../luau/lex.js";
+import { escapeRe, matchParen } from "../luau/lex.js";
 
 /**
  * Per-parameter facts gathered from a handler body. Everything here is a text
@@ -111,7 +111,20 @@ export function collectAliases(name: string, maskedBody: string, playerName: str
     assignRe.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = assignRe.exec(maskedBody))) {
-      const rhs = m[2];
+      let rhs = m[2];
+      // `local payload = HttpService:JSONEncode({` ... `})`: take the whole bracketed expression
+      const opens = (rhs.match(/[({[]/g) ?? []).length - (rhs.match(/[)}\]]/g) ?? []).length;
+      if (opens > 0) {
+        const from = m.index + m[0].length;
+        let depth = opens;
+        let i = from;
+        for (; i < maskedBody.length && depth > 0; i++) {
+          const ch = maskedBody[i];
+          if (ch === "(" || ch === "{" || ch === "[") depth++;
+          else if (ch === ")" || ch === "}" || ch === "]") depth--;
+        }
+        rhs = (rhs + maskedBody.slice(from, i)).replace(/\s*\n\s*/g, " ");
+      }
       if (!mentions.test(rhs)) continue;
       // server-side table lookups keyed by client data are not client values
       if (new RegExp(`^\\s*[A-Za-z_][\\w.]*\\s*\\[\\s*${ids}\\s*\\]\\s*(?:$|or\\b)`).test(rhs)) continue;
@@ -139,6 +152,24 @@ export function collectAliases(name: string, maskedBody: string, playerName: str
     }
   }
   return [...aliases];
+}
+
+/** Top-level comma-separated argument ranges of masked[from, to). */
+function splitArgs(masked: string, from: number, to: number): [number, number][] {
+  const out: [number, number][] = [];
+  let depth = 0;
+  let start = from;
+  for (let i = from; i < to; i++) {
+    const ch = masked[i];
+    if (ch === "(" || ch === "{" || ch === "[") depth++;
+    else if (ch === ")" || ch === "}" || ch === "]") depth--;
+    else if (ch === "," && depth === 0) {
+      out.push([start, i]);
+      start = i + 1;
+    }
+  }
+  if (masked.slice(start, to).trim()) out.push([start, to]);
+  return out;
 }
 
 export function analyzeParam(
@@ -403,21 +434,40 @@ export function analyzeParam(
   let httpUrlLine: number | undefined;
   let httpBodyLine: number | undefined;
   let httpUrlWhole = false;
-  for (let i = 0; i < mlines.length; i++) {
-    const l = lines[i];
-    if (!new RegExp(ID).test(l)) continue;
-    // HttpService:GetAsync(url, ...) or pcall(HttpService.GetAsync, HttpService, url, ...)
-    const call =
-      /:\s*(PostAsync|GetAsync|RequestAsync|GetAsyncFullUrl)\s*\(\s*(.*)$/.exec(l) ??
-      /pcall\s*\(\s*[\w.]+\.(PostAsync|GetAsync|RequestAsync)\s*,\s*[\w.]+\s*,\s*(.*)$/.exec(l);
-    if (!call) continue;
-    // first argument (or Url = ... for RequestAsync)
-    const args = call[2];
-    const urlArg = call[1] === "RequestAsync" ? (/Url\s*=\s*([^,}]+)/.exec(args)?.[1] ?? "") : args.split(",")[0];
-    if (new RegExp(ID).test(urlArg)) {
-      httpUrlLine ??= i + 1;
-      if (new RegExp(`^\\s*\\(?\\s*${ID}`).test(urlArg)) httpUrlWhole = true;
-    } else httpBodyLine ??= i + 1;
+  // HttpService:GetAsync(url, ...), :RequestAsync({ Url = ... }) or pcall(HttpService.GetAsync, HttpService, url, ...),
+  // with arguments that may span several lines
+  const idTest = new RegExp(ID);
+  const lineAtIdx = (idx: number) => maskedBody.slice(0, idx).split("\n").length;
+  for (const c of maskedBody.matchAll(/:\s*(PostAsync|GetAsync|RequestAsync|GetAsyncFullUrl)\s*\(|\bpcall\s*\(\s*[\w.]+\.(PostAsync|GetAsync|RequestAsync)\s*,/g)) {
+    const method = c[1] ?? c[2];
+    // skip DataStore calls: only HttpService-like receivers or pcall(HttpService.X, ...)
+    const before = body.slice(Math.max(0, (c.index ?? 0) - 60), c.index ?? 0);
+    if (c[1] && method !== "RequestAsync" && method !== "PostAsync" && !/[Hh]ttp\w*["')\s]*$/.test(before)) continue;
+    if (c[2] && !/[Hh]ttp/.test(c[0])) continue;
+    const open = (c.index ?? 0) + c[0].lastIndexOf("(");
+    const close = matchParen(maskedBody, open);
+    const args = splitArgs(maskedBody, open + 1, close);
+    const callArgs = c[2] ? args.slice(2) : args;
+    if (!callArgs.length) continue;
+    let url: [number, number] | undefined;
+    if (method === "RequestAsync") {
+      const tbl = callArgs[0];
+      const m = /\bUrl\s*=\s*/.exec(maskedBody.slice(tbl[0], tbl[1]));
+      if (m) {
+        const from = tbl[0] + m.index + m[0].length;
+        const fields = splitArgs(maskedBody, from, tbl[1]);
+        url = [from, fields[0]?.[1] ?? tbl[1]];
+      }
+    } else url = callArgs[0];
+    const urlText = url ? maskedBody.slice(url[0], url[1]).replace(/[{}]\s*$/, "") : "";
+    const allText = maskedBody.slice(callArgs[0][0], callArgs[callArgs.length - 1][1]);
+    if (url && idTest.test(urlText)) {
+      httpUrlLine ??= lineAtIdx(url[0] + (urlText.length - urlText.trimStart().length));
+      if (new RegExp(`^\\s*\\(?\\s*${ID}`).test(urlText)) httpUrlWhole = true;
+    } else if (idTest.test(allText)) {
+      const at = callArgs[0][0] + allText.search(idTest);
+      httpBodyLine ??= lineAtIdx(at);
+    }
   }
   const httpLine = httpUrlLine ?? httpBodyLine;
   const urlSafe =

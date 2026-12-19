@@ -232,7 +232,7 @@ export function scanClientTrust(scripts: ScriptInput[], opts: ClientTrustOptions
 
     // ---------- CLIENT_SIDE_ANTICHEAT ----------
     const kick = /:\s*Kick\s*\(/.exec(masked);
-    const moveCheck = /\.(?:WalkSpeed|JumpPower|JumpHeight|HipHeight|AssemblyLinearVelocity|Velocity)\s*[<>]=?|GetPropertyChangedSignal\s*\(\s*["'](?:WalkSpeed|JumpPower|JumpHeight|HipHeight)/.exec(clean);
+    const moveCheck = /\.(?:WalkSpeed|JumpPower|JumpHeight|HipHeight|AssemblyLinearVelocity|Velocity)(?:\.(?:Magnitude|Y|X|Z))?\s*[<>]=?|GetPropertyChangedSignal\s*\(\s*["'](?:WalkSpeed|JumpPower|JumpHeight|HipHeight)/.exec(clean);
     const reportRemote = /([A-Za-z_][\w.]*(?:\s*:\s*WaitForChild\s*\(\s*["'][^"']+["']\s*\))*(?:\.\w+)*)\s*:\s*FireServer\s*\(/.exec(clean);
     const reportsCheat = reportRemote && /ban|kick|cheat|exploit|detect|flag|report/i.test(reportRemote[1]);
     if (kick || (moveCheck && reportsCheat)) {
