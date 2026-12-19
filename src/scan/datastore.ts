@@ -3,7 +3,8 @@ import { lex, matchBlockEnd, matchParen } from "../luau/lex.js";
 import type { Finding } from "../types.js";
 import { clip, finish, lineAtIndex, lineText, type ScanResult, type ScriptInput } from "./scripts.js";
 
-const DS_CALL = /:\s*(GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync|GetSortedAsync)\s*\(/g;
+// HttpService:GetAsync is a web request, not a DataStore call
+const DS_CALL = /(?<![Hh]ttp\w*\s*):\s*(GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync|GetSortedAsync)\s*\(/g;
 const SESSION_LOCK = /ProfileService|ProfileStore|Profile\s*:\s*|LoadProfileAsync|StartSessionAsync|SessionLock|sessionLock|session_lock|MemoryStoreService|ActiveSession|\.Session\b|lockedBy|LockedBy/;
 
 /** Character ranges covered by pcall(function() ... end) / pcall(store.X, store, ...) / xpcall. */

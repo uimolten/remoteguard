@@ -290,6 +290,103 @@ function suggestFixLf(code: string, opts: FixOptions): FixResult {
         guarded = true;
       }
 
+      // player text shown to others: filter it where it is shown
+      if (!guarded && rules.has("TEXT_NOT_FILTERED")) {
+        modules.add("SafeText");
+        const capM = new RegExp(`#\\s*${escapeRe(p)}\\s*(>=?)\\s*(\\d+)`).exec(h.body);
+        let cap: string;
+        if (capM) cap = String(Number(capM[2]) - (capM[1] === ">=" ? 1 : 0));
+        else {
+          cap = `MAX_${upper(p)}_LENGTH`;
+          declare(h, cap, `${wireIndent}local ${cap} = 100 -- TODO(RemoteGuard): the longest ${p} you allow`);
+        }
+        const filterLines = [
+          `${p} = SafeText.forBroadcast(${p}, ${player}, ${cap}) -- TextService filter; nil if not a string, too long, or filtering failed`,
+          `if not ${p} then ${ret} end`,
+        ];
+        // filter right before the text is shown, so cooldowns and other checks above still run first
+        const i = (f.textDisplayLine ?? 0) - 1;
+        const line = i > 0 ? bodyLines[i] : "";
+        const prev = i > 0 ? bodyLines.slice(0, i).reverse().find((l) => l.trim().length > 0) ?? "" : "";
+        const ownStatement =
+          !oneLiner && i > 0 &&
+          !/^\s*(elseif|else|until|end|then|and|or)\b/.test(line) &&
+          !/(=|,|\(|\{|\.\.|\band|\bor)\s*$/.test(prev.replace(/--.*$/, "").trimEnd());
+        if (ownStatement) {
+          const lead = indentAt(code, bodyLineStarts[i]);
+          edits.push({ at: bodyLineStarts[i], del: 0, text: filterLines.map((l) => lead + l).join("\n") + "\n" });
+        } else guards.push(...filterLines);
+        applied.push({ rule: "TEXT_NOT_FILTERED", param: p, change: `\`${p}\` now goes through SafeText.forBroadcast (TextService:FilterStringAsync + GetNonChatStringForBroadcastAsync) before it is shown, and is dropped if it is not a string, is longer than ${cap}, or filtering fails.` });
+        if (/SetAsync|UpdateAsync|DataStore/.test(code)) {
+          manual.push({ rule: "TEXT_NOT_FILTERED", severity: "medium", param: p, title: `Refilter saved \`${p}\``, todo: `If this text is saved and shown again in a later session, filter it again when you load it (filter results change over time). Store the raw text and filter on display.` });
+        }
+        guarded = true;
+      }
+
+      // the client moves its own character: only allow short moves from where it is now
+      if (!guarded && rules.has("CLIENT_SETS_POSITION")) {
+        const finding = findings.find((x) => x.param === p && x.rule === "CLIENT_SETS_POSITION")!;
+        const isCF =
+          /CFrame/.test(f.annotation ?? "") ||
+          new RegExp(`typeof\\s*\\(\\s*${escapeRe(p)}\\s*\\)\\s*[~=]=\\s*["']CFrame`).test(h.body) ||
+          /^(cf|cframe)/i.test(p);
+        const isV3 = !isCF && (t === "Vector3" || /Vector3/.test(f.annotation ?? ""));
+        if (isCF || isV3) {
+          useValidator();
+          const dist = `MAX_${upper(p)}_DISTANCE`;
+          declare(h, dist, `${wireIndent}local ${dist} = 20 -- TODO(RemoteGuard): how far from the character's current position ${p} may be, in studs`);
+          guards.push(
+            `local rgRoot = ${player}.Character and ${player}.Character:FindFirstChild("HumanoidRootPart")`,
+            `if not ${isCF ? `RemoteValidator.cframe(${p})` : `RemoteValidator.vector3(${p}, 1e6)`} or not rgRoot or (${isCF ? `${p}.Position` : p} - rgRoot.Position).Magnitude > ${dist} then ${ret} end`,
+          );
+          applied.push({ rule: "CLIENT_SETS_POSITION", param: p, change: `\`${p}\` must be a finite ${isCF ? "CFrame" : "Vector3"} within ${dist} studs of where the character is now.` });
+          guarded = true;
+        }
+        manual.push({
+          rule: "CLIENT_SETS_POSITION", severity: isCF || isV3 ? "medium" : finding.severity, param: p,
+          title: `Let the server pick the destination for \`${p}\``,
+          todo: `${isCF || isV3 ? "A distance limit still lets an exploiter hop through thin walls within that range. " : ""}Best: have the client send a checkpoint or destination id and look the CFrame up on the server (e.g. CHECKPOINTS[id]), checking the player has unlocked it. For walking speed, flying and noclip in general, run the MovementGuard module on the server.`,
+        });
+      }
+
+      // client data in outgoing HTTP requests
+      if (!guarded && rules.has("CLIENT_TO_HTTP")) {
+        const finding = findings.find((x) => x.param === p && x.rule === "CLIENT_TO_HTTP")!;
+        if (f.httpUrlWhole) {
+          declare(h, "ALLOWED_URLS", `${wireIndent}local ALLOWED_URLS = {\n${wireIndent}\t-- TODO(RemoteGuard): the exact URLs this remote may request, e.g. ["https://example.com/api/status"] = true\n${wireIndent}}`);
+          guards.push(`if typeof(${p}) ~= "string" or not ALLOWED_URLS[${p}] then ${ret} end`);
+          applied.push({ rule: "CLIENT_TO_HTTP", param: p, change: `Only URLs listed in ALLOWED_URLS can be requested; anything else is dropped.` });
+          manual.push({ rule: "CLIENT_TO_HTTP", severity: "medium", param: p, title: "Fill in ALLOWED_URLS", todo: `List the URLs this remote may fetch in ALLOWED_URLS (until then it fetches nothing). Better: let the client send an id and keep the URLs on the server.` });
+          guarded = true;
+        } else if (f.httpUrlLine !== undefined) {
+          useValidator();
+          // `#name > 20` makes a string look numeric, and a number concatenated into a URL looks stringy: trust typeof first
+          const declaredType = new RegExp(`typeof\\s*\\(\\s*${escapeRe(p)}\\s*\\)\\s*[~=]=\\s*["'](\\w+)`).exec(h.body)?.[1];
+          if (declaredType ? declaredType === "number" : t === "number" && !f.stringy) {
+            const max = `MAX_${upper(p)}`;
+            declare(h, max, `${wireIndent}local ${max} = 1e9 -- TODO(RemoteGuard): the largest ${p} a player should be able to send`);
+            guards.push(`if not RemoteValidator.number(${p}, 0, ${max}, true) then ${ret} end`);
+            applied.push({ rule: "CLIENT_TO_HTTP", param: p, change: `\`${p}\` must be a whole number from 0 to ${max} before it goes into the URL.` });
+          } else {
+            guards.push(`if not RemoteValidator.string(${p}, 64) or not string.match(${p}, "^[%w_%-]+$") then ${ret} end`);
+            applied.push({ rule: "CLIENT_TO_HTTP", param: p, change: `\`${p}\` must be 1-64 letters, digits, \`_\` or \`-\` before it goes into the URL (no \`/\`, \`?\`, \`&\` or \`#\`).` });
+            manual.push({ rule: "CLIENT_TO_HTTP", severity: "low", param: p, title: `Check the allowed characters for \`${p}\``, todo: `If ${p} may contain other characters, escape it with HttpService:UrlEncode(${p}) instead of the pattern check.` });
+          }
+          guarded = true;
+        } else {
+          // only in the body: the risk is spam, so cap the size; rate limiting is handled with NO_RATE_LIMIT
+          if (!f.lengthChecked && (t === "string" || f.stringy)) {
+            useValidator();
+            const len = `MAX_${upper(p)}_LENGTH`;
+            declare(h, len, `${wireIndent}local ${len} = 500 -- TODO(RemoteGuard): the longest ${p} you forward`);
+            guards.push(`if not RemoteValidator.string(${p}, ${len}) then ${ret} end`);
+            applied.push({ rule: "CLIENT_TO_HTTP", param: p, change: `\`${p}\` must be a string of at most ${len} bytes before it is sent.` });
+            guarded = true;
+          }
+          manual.push({ rule: "CLIENT_TO_HTTP", severity: finding.severity, param: p, title: finding.title, todo: `Rate-limit this remote per player (RateLimiter), and prefer sending server-built messages. A Discord webhook called from a game should go through a relay with its own limits; anyone who can fire this remote can post through it.` });
+        }
+      }
+
       // client-passed instances
       if (!guarded && rules.has("CLIENT_INSTANCE_TRUST")) {
         const cls = new RegExp(`${escapeRe(p)}\\s*:\\s*IsA\\s*\\(\\s*["'](\\w+)["']`).exec(h.body)?.[1];
@@ -393,15 +490,22 @@ function suggestFixLf(code: string, opts: FixOptions): FixResult {
       }
     }
 
+    // findings on a parameter that no branch above patched or explained: hand them back
+    for (const f of findings.filter((x) => x.param)) {
+      const covered = applied.some((a) => a.param === f.param) || manual.some((m) => m.param === f.param && m.rule === f.rule);
+      if (!covered) manual.push({ rule: String(f.rule), severity: f.severity, param: f.param, title: f.title, todo: f.fix ?? f.detail });
+    }
+
     // ---- handler level ----
     for (const f of findings.filter((x) => !x.param)) {
       if (f.rule === "NO_RATE_LIMIT") {
         modules.add("RateLimiter");
         const lim = `${leaf}Limiter`;
-        const perSecond = report.mutates.economy || report.mutates.health ? 2 : h.kind === "Function" ? 4 : 10;
-        declare(h, lim, `${wireIndent}local ${lim} = RateLimiter.new(${perSecond}, ${perSecond * 2}) -- TODO(RemoteGuard): calls per second, burst size`);
+        // outside web requests (webhooks, APIs) share a per-server budget: one call every few seconds is plenty
+        const [perSecond, burst] = report.mutates.http ? [0.2, 3] : report.mutates.economy || report.mutates.health ? [2, 4] : h.kind === "Function" ? [4, 8] : [10, 20];
+        declare(h, lim, `${wireIndent}local ${lim} = RateLimiter.new(${perSecond}, ${burst}) -- TODO(RemoteGuard): calls per second, burst size`);
         guards.unshift(`if not ${lim}:allow(${player}) then ${ret} end`);
-        applied.push({ rule: "NO_RATE_LIMIT", change: `Per-player rate limit: ${perSecond}/s with bursts of ${perSecond * 2}. Extra calls are dropped (no kick).` });
+        applied.push({ rule: "NO_RATE_LIMIT", change: `Per-player rate limit: ${perSecond < 1 ? `one call every ${Math.round(1 / perSecond)}s` : `${perSecond}/s`} with bursts of ${burst}. Extra calls are dropped (no kick).` });
       } else if (f.rule === "MISSING_AFFORDABILITY_CHECK") {
         const d = findDecrements(h.body).find((x) => f.evidence && x.text === f.evidence);
         if (!d) continue;

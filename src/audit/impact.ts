@@ -83,6 +83,18 @@ export function impactFor(f: Finding): string {
       return "When a server shuts down, players in it can lose their latest progress and purchases.";
     case "DS_NO_SESSION_LOCK":
       return "Players could duplicate items: trade or spend them in one server, rejoin another that still has the old copy, and keep both.";
+    case "TEXT_NOT_FILTERED":
+      return "Players could write anything (slurs, scam links, personal info) where everyone sees it, and Roblox can take your game down until you add filtering.";
+    case "CLIENT_SETS_POSITION":
+      return "An exploiter could teleport anywhere: skip obby stages, walk into VIP or locked rooms, reach other players' bases, or go outside the map.";
+    case "CLIENT_TO_HTTP":
+      return /URL/.test(f.title) ? "An exploiter could make your game servers send web requests wherever they like, using your keys and your game's name." : "An exploiter could spam your webhook or web service until it is rate-limited or deleted, posting whatever they want under your game's name.";
+    case "CLIENT_SIDE_GATE":
+      return "Exploiters skip this check completely: they edit or delete the LocalScript (or walk through the door that only disappears on their screen) and get the paid or admin-only thing for free.";
+    case "CLIENT_SIDE_ANTICHEAT":
+      return "Exploiters delete or disable this LocalScript first, so it never catches them. Only checks on the server can't be removed.";
+    case "CLIENT_ONLY_CHANGE":
+      return "This only changes things on this one player's screen. The server never sees it, so it doesn't save, other players don't see it, and an AI-written \"fix\" that sends the value to the server is how money exploits start.";
     default:
       return f.detail;
   }

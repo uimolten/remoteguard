@@ -5,6 +5,8 @@ export const MODULES = {
   RemoteValidator: "Type, range, NaN/inf, string length, ownership and distance checks for values sent by clients.",
   RateLimiter: "Per-player token bucket. Drops requests over the limit; never kicks or bans.",
   SafeDataStore: "UpdateAsync with pcall, retries with backoff, and a BindToClose save helper.",
+  SafeText: "TextService filtering for player-written text others can see (pet names, signs, nametags). Returns nil instead of raw text when filtering fails.",
+  MovementGuard: "Server-side speed, fly, teleport and noclip checks that set players back to their last good position. Never kicks.",
 } as const;
 
 export type ModuleName = keyof typeof MODULES;

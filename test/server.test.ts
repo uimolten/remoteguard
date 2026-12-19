@@ -20,7 +20,7 @@ describe("MCP server", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "audit_datastore", "audit_remote", "audit_scripts", "check_result", "check_run", "discovery_luau", "generate_attacks",
-      "get_security_module", "inventory_luau", "plan_audit", "scan_backdoors", "scan_exposure", "suggest_fix", "write_report", "zero_trust_rules",
+      "get_security_module", "inventory_luau", "plan_audit", "scan_backdoors", "scan_client_trust", "scan_exposure", "suggest_fix", "write_report", "zero_trust_rules",
     ]);
     expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
   });
@@ -65,7 +65,7 @@ describe("MCP server", () => {
     expect(mod).toContain("RateLimiter.new");
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri).sort()).toEqual([
-      "remoteguard://modules/RateLimiter.luau", "remoteguard://modules/RemoteValidator.luau", "remoteguard://modules/SafeDataStore.luau", "remoteguard://rules/zero-trust",
+      "remoteguard://modules/MovementGuard.luau", "remoteguard://modules/RateLimiter.luau", "remoteguard://modules/RemoteValidator.luau", "remoteguard://modules/SafeDataStore.luau", "remoteguard://modules/SafeText.luau", "remoteguard://rules/zero-trust",
     ]);
     const rules = await client.readResource({ uri: "remoteguard://rules/zero-trust" });
     expect((rules.contents[0] as { text: string }).text).toContain("zero-trust");

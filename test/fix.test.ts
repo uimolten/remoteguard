@@ -61,6 +61,41 @@ describe("suggest_fix", () => {
     expect(r.patched_code).not.toMatch(/function\(player, voter/);
   });
 
+  it("filters player text with SafeText right before it is shown", () => {
+    const fx = vulnerable.find((f) => f.file.includes("v32_"))!;
+    const r = suggestFix(fx.code, { remote_name: fx.remote });
+    expect(r.modules_needed).toContain("SafeText");
+    const out = r.patched_code;
+    // keeps the fixture's own 20-character cap, and runs after the cooldown
+    expect(out).toContain("petName = SafeText.forBroadcast(petName, player, 20)");
+    expect(out.indexOf("SafeText.forBroadcast(")).toBeGreaterThan(out.indexOf("last[player] = os.clock()"));
+    expect(out.indexOf("SafeText.forBroadcast(")).toBeLessThan(out.indexOf("TextLabel.Text = petName"));
+  });
+
+  it("limits client-chosen positions to a short distance and asks for server-side destinations", () => {
+    const fx = vulnerable.find((f) => f.file.includes("v35_"))!;
+    const r = suggestFix(fx.code, { remote_name: fx.remote });
+    expect(r.patched_code).toMatch(/\(destination - rgRoot\.Position\)\.Magnitude > MAX_DESTINATION_DISTANCE/);
+    expect(r.manual.find((m) => m.rule === "CLIENT_SETS_POSITION")?.todo).toMatch(/checkpoint|destination id/);
+  });
+
+  it("allow-lists client URLs and slows webhook remotes down", () => {
+    const url = suggestFix(vulnerable.find((f) => f.file.includes("v37_"))!.code, { remote_name: "FetchImage" });
+    expect(url.patched_code).toContain("not ALLOWED_URLS[url]");
+    const path = suggestFix(vulnerable.find((f) => f.file.includes("v38_"))!.code, { remote_name: "LookupProfile" });
+    expect(path.patched_code).toContain('string.match(username, "^[%w_%-]+$")');
+    const hook = suggestFix(vulnerable.find((f) => f.file.includes("v36_"))!.code, { remote_name: "ReportBug" });
+    expect(hook.patched_code).toContain("RateLimiter.new(0.2, 3)");
+    expect(hook.patched_code).toContain("RemoteValidator.string(message, MAX_MESSAGE_LENGTH)");
+    expect(hook.remaining.summary.medium).toBe(0);
+  });
+
+  it("hands back findings it has no patch for instead of dropping them", () => {
+    const code = `R.OnServerEvent:Connect(function(player, x, y, z)\n\tif typeof(x) ~= "number" or typeof(y) ~= "number" or typeof(z) ~= "number" then return end\n\tplayer.Character:PivotTo(CFrame.new(x, y, z))\nend)`;
+    const r = suggestFix(code, { remote_name: "R" });
+    expect(r.manual.some((m) => m.rule === "CLIENT_SETS_POSITION" && m.param === "x")).toBe(true);
+  });
+
   it("never edits anything itself: it only returns text", () => {
     const fx = vulnerable[0];
     const before = fx.code;

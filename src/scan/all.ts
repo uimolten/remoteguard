@@ -3,11 +3,12 @@ import { auditInteractions } from "../audit/interactions.js";
 import type { ModuleSource } from "../luau/handlers.js";
 import type { Finding } from "../types.js";
 import { scanBackdoors } from "./backdoor.js";
+import { scanClientTrust } from "./clienttrust.js";
 import { auditDataStores } from "./datastore.js";
 import { scanExposure } from "./exposure.js";
 import { classOf, finish, type ScanResult, type ScriptInput } from "./scripts.js";
 
-export const CHECKS = ["remotes", "backdoors", "exposure", "datastore", "distance"] as const;
+export const CHECKS = ["remotes", "backdoors", "exposure", "datastore", "distance", "client"] as const;
 export type Check = (typeof CHECKS)[number];
 
 export interface AuditScriptsResult extends ScanResult {
@@ -48,6 +49,7 @@ export function auditScripts(scripts: ScriptInput[], checks: readonly Check[] = 
   if (on.has("backdoors")) findings.push(...scanBackdoors(scripts).findings);
   if (on.has("exposure")) findings.push(...scanExposure(scripts).findings);
   if (on.has("datastore")) findings.push(...auditDataStores(scripts).findings);
+  if (on.has("client")) findings.push(...scanClientTrust(scripts).findings);
 
   // the DataStore audit repeats receipt / client-write findings from the remote audit
   const seen = new Set<string>();

@@ -53,6 +53,14 @@ describe("scanner details", () => {
     expect(rules).toEqual(expect.arrayContaining(["DS_NO_PCALL", "DS_SETASYNC_PLAYER_DATA", "DS_NO_BINDTOCLOSE"]));
   });
 
+  it("datastore: HttpService:GetAsync is not mistaken for a DataStore call", () => {
+    const r = auditDataStores([{
+      path: "ServerScriptService.News",
+      source: 'local DS = game:GetService("DataStoreService"):GetDataStore("P")\nlocal HttpService = game:GetService("HttpService")\nlocal news = HttpService:GetAsync("https://example.invalid/news")',
+    }]);
+    expect(r.findings.filter((f) => f.rule === "DS_NO_PCALL")).toEqual([]);
+  });
+
   it("distance: a ProximityPrompt that pays out without a distance check is flagged; with a Magnitude check it is not", () => {
     const bad = 'workspace.Chest.ProximityPrompt.Triggered:Connect(function(player)\n  player.leaderstats.Coins.Value += 50\nend)';
     const good = 'workspace.Chest.ProximityPrompt.Triggered:Connect(function(player)\n  local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")\n  if not root or (root.Position - workspace.Chest.Position).Magnitude > 12 then return end\n  player.leaderstats.Coins.Value += 50\nend)';

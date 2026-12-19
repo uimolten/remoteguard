@@ -11,12 +11,13 @@ import { planAudit, planText, ZERO_TRUST_RULES } from "./plan.js";
 import { writeReport } from "./report/report.js";
 import { auditScripts, CHECKS, parseInventory } from "./scan/all.js";
 import { scanBackdoors } from "./scan/backdoor.js";
+import { scanClientTrust } from "./scan/clienttrust.js";
 import { auditDataStores } from "./scan/datastore.js";
 import { scanExposure } from "./scan/exposure.js";
 import type { ScriptInput } from "./scan/scripts.js";
 import { SEVERITIES, type Finding } from "./types.js";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 // ---------------- schemas (exported for tests) ----------------
 const luauCode = z.string().min(1).max(500_000).describe("Luau source: a whole Script or just the handler function");
@@ -243,7 +244,7 @@ export function createServer(): McpServer {
     {
       title: "Audit many scripts at once (whole game)",
       description:
-        "Runs every check over a set of scripts: remote handlers (incl. handlers in ModuleScripts), backdoors, exposed secrets, DataStore/receipt economy, distance checks. " +
+        "Runs every check over a set of scripts: remote handlers (incl. handlers in ModuleScripts), backdoors, exposed secrets, DataStore/receipt economy, distance checks, client-only checks. " +
         "Pass `inventory_json` from inventory_luau, or `scripts` [{path, source, class?}]. `checks` narrows it. Use compact=true and min_severity for big games.",
       inputSchema: { ...scriptsInput, checks: z.array(z.enum(CHECKS)).optional().describe("Default: all") },
       annotations: RO,
@@ -278,6 +279,20 @@ export function createServer(): McpServer {
   );
 
   server.registerTool(
+    "scan_client_trust",
+    {
+      title: "Find checks that only run on the client",
+      description:
+        "Looks at LocalScripts (and client modules) for protections exploiters can skip: gamepass/group/admin checks that open doors, teleport, give tools or fire a remote, " +
+        "anti-cheats that kick from the client, and leaderstat/tool changes that never replicate. When server scripts are passed too, it checks whether the server handler " +
+        "for a client-gated remote repeats the check (high if it doesn't). Pass the whole inventory so it can cross-check.",
+      inputSchema: scriptsInput,
+      annotations: RO,
+    },
+    scanTool((s) => scanClientTrust(s)),
+  );
+
+  server.registerTool(
     "audit_datastore",
     {
       title: "Audit DataStore and purchase code",
@@ -296,7 +311,7 @@ export function createServer(): McpServer {
       title: "Suggest a minimal patch for a handler",
       description:
         "Returns a patched copy of the handler code plus a unified diff, with minimal changes that use the RemoteGuard security modules " +
-        "(RemoteValidator, RateLimiter, SafeDataStore). Also lists steps that need a human decision, which modules to install, and a re-audit of the patched code. " +
+        "(RemoteValidator, RateLimiter, SafeDataStore, SafeText). Also lists steps that need a human decision, which modules to install, and a re-audit of the patched code. " +
         "It never writes to scripts: show the diff to the user and apply it (e.g. with the Studio MCP) only after they approve.",
       inputSchema: suggestFixInput,
       annotations: RO,
@@ -311,7 +326,8 @@ export function createServer(): McpServer {
       title: "Get a RemoteGuard security module (Luau)",
       description:
         "Returns the Luau source of a security module that suggest_fix patches rely on: RemoteValidator (types, ranges, NaN/inf, string length, ownership, distance), " +
-        "RateLimiter (per-player token bucket that drops excess requests, never kicks), SafeDataStore (UpdateAsync, retries, BindToClose). " +
+        "RateLimiter (per-player token bucket that drops excess requests, never kicks), SafeDataStore (UpdateAsync, retries, BindToClose), " +
+        "SafeText (TextService filtering for player text others see), MovementGuard (server-side speed/fly/noclip checks that set players back, never kick). " +
         "Install it as a ModuleScript in ServerScriptService.RemoteGuard after the user approves.",
       inputSchema: { name: z.enum(MODULE_NAMES as [string, ...string[]]) },
       annotations: RO,

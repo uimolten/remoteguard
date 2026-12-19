@@ -37,7 +37,7 @@ function runLuau(body: string): { passed: number; failed: number; out: string } 
   const dir = mkdtempSync(join(tmpdir(), "rg-luau-"));
   const file = join(dir, "test.luau");
   const prelude = readFileSync(new URL("./luau/prelude.luau", import.meta.url), "utf8");
-  writeFileSync(file, `${prelude}\n${wrap("RemoteValidator")}${wrap("RateLimiter")}${wrap("SafeDataStore")}\n${body}\nfinish()\n`);
+  writeFileSync(file, `${prelude}\n${wrap("RemoteValidator")}${wrap("RateLimiter")}${wrap("SafeDataStore")}${wrap("SafeText")}${wrap("MovementGuard")}\n${body}\nfinish()\n`);
   const r = spawnSync(luau!, [file], { encoding: "utf8" });
   const out = `${r.stdout}${r.stderr}`;
   const m = /RESULT (\d+) passed (\d+) failed/.exec(out);
@@ -126,5 +126,76 @@ check("BindToClose saves", saved)
 `);
     expect(r.out).not.toMatch(/FAIL/);
     expect(r.passed).toBe(4);
+  });
+
+  it("SafeText filters text for broadcast and never returns raw text when it can't", () => {
+    const r = runLuau(`
+check("filters", SafeText.forBroadcast("hello badword", attacker) == "hello #######")
+check("accepts a UserId", SafeText.forBroadcast("hi", 1) == "hi")
+check("rejects non-strings", SafeText.forBroadcast({}, attacker) == nil and SafeText.forBroadcast(5, attacker) == nil and SafeText.forBroadcast(nil, attacker) == nil)
+check("rejects empty", SafeText.forBroadcast("", attacker) == nil)
+check("rejects too long", SafeText.forBroadcast(string.rep("a", 21), attacker, 20) == nil and SafeText.forBroadcast(string.rep("a", 201), attacker) == nil)
+check("rejects invalid UTF-8", SafeText.forBroadcast("bad \\255 bytes", attacker) == nil)
+textServiceDown = true
+check("returns nil when TextService fails", SafeText.forBroadcast("hello", attacker) == nil)
+textServiceDown = false
+check("forUser filters", SafeText.forUser("badword", attacker, attacker) == "#######")
+`);
+    expect(r.out).not.toMatch(/FAIL/);
+    expect(r.passed).toBe(8);
+  });
+
+  it("MovementGuard sets back speed, fly, teleport and noclip, and allows legit movement", () => {
+    const r = runLuau(`
+local root = attacker.Character.HumanoidRootPart
+local hum = attacker.Character.Humanoid
+hum.WalkSpeed = 16 hum.Health = 100 hum.Sit = false
+root.AssemblyLinearVelocity = Vector3.zero
+local function moveTo(x, y, z) root.Position = Vector3.new(x, y, z) root.CFrame = CFrame.new(x, y, z) end
+local function settle() root.Position = root.CFrame.Position end
+local t = 0
+local function step(dt) t += dt return MovementGuard.step(attacker, t) end
+moveTo(0, 5, 0)
+check("first step only records", step(0.25) == nil)
+moveTo(4, 5, 0)
+check("walking (16 studs/s) is fine", step(0.25) == nil)
+moveTo(60, 5, 0)
+check("speed / teleport is set back", step(0.25) == "speed")
+settle()
+check("set back to the last good position", root.Position.X == 4)
+moveTo(4, 40, 0)
+check("flying up is set back", step(0.25) == "fly")
+settle()
+moveTo(4, -80, 0)
+check("falling is never flagged", step(0.25) == nil)
+moveTo(4, 5, 0) MovementGuard.allowTeleport(attacker) t = os.clock()
+-- wall from x=6 to x=7
+local wall = newInstance("Part", "Wall", workspace, { Anchored = true, CanCollide = true, Size = Vector3.new(1, 10, 10), CollisionGroup = "Default" })
+root.CollisionGroup = "Default"
+walls = { { part = wall, minX = 6, maxX = 7 } }
+step(0) t += 2
+moveTo(5, 5, 0) step(0.25)
+moveTo(8, 5, 0)
+check("walking through a wall is set back", step(0.25) == "noclip")
+settle()
+check("noclip setback stays on the near side", root.Position.X == 5)
+local door = newInstance("Part", "VIPDoor", workspace, { Anchored = true, CanCollide = true, Size = Vector3.new(1, 10, 10), CollisionGroup = "VIPDoor" })
+walls = { { part = door, minX = 6, maxX = 7 } }
+root.CollisionGroup = "VIP"
+moveTo(8, 5, 0)
+check("a collision group allowed through the door passes", step(0.25) == nil)
+root.CollisionGroup = "Default"
+moveTo(5, 5, 0)
+check("a non-VIP going back through the door is set back", step(0.25) == "noclip")
+settle()
+walls = {}
+moveTo(100, 5, 0) MovementGuard.allowTeleport(attacker, 1) t = os.clock()
+check("server teleports are allowed with allowTeleport", step(0.1) == nil)
+hum.Sit = true moveTo(400, 5, 0)
+check("seated players (vehicles) are skipped", step(0.25) == nil)
+hum.Sit = false
+`);
+    expect(r.out).not.toMatch(/FAIL/);
+    expect(r.passed).toBe(12);
   });
 });
