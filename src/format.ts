@@ -42,6 +42,10 @@ export type Category =
   | "code-execution"
   | "backdoor"
   | "exposure"
+  | "text-filtering"
+  | "movement"
+  | "client-trust"
+  | "http"
   | "logic";
 
 const CATEGORY: Record<string, Category> = {
@@ -71,6 +75,12 @@ const CATEGORY: Record<string, Category> = {
   EXPOSED_SECRET: "exposure",
   EXPOSED_ADMIN_LIST: "exposure",
   SERVER_LOGIC_CLIENT_VISIBLE: "exposure",
+  TEXT_NOT_FILTERED: "text-filtering",
+  CLIENT_SETS_POSITION: "movement",
+  CLIENT_TO_HTTP: "http",
+  CLIENT_SIDE_GATE: "client-trust",
+  CLIENT_SIDE_ANTICHEAT: "client-trust",
+  CLIENT_ONLY_CHANGE: "client-trust",
 };
 
 const MODULE: Record<string, ModuleName> = {
@@ -87,6 +97,10 @@ const MODULE: Record<string, ModuleName> = {
   DS_SETASYNC_PLAYER_DATA: "SafeDataStore",
   DS_NO_BINDTOCLOSE: "SafeDataStore",
   RECEIPT_GRANTED_BEFORE_SAVE: "SafeDataStore",
+  TEXT_NOT_FILTERED: "SafeText",
+  CLIENT_SETS_POSITION: "RemoteValidator",
+  CLIENT_TO_HTTP: "RateLimiter",
+  CLIENT_SIDE_ANTICHEAT: "MovementGuard",
 };
 
 export function categoryOf(rule: string): Category {

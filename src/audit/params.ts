@@ -48,6 +48,22 @@ export interface ParamFacts {
   /** The client value is written into a DataStore as-is. */
   dataStoreValueLine?: number;
   dataStoreValueText?: string;
+  /** Client text shown to other players (TextLabels, FireAllClients, display attributes, cross-server messages). */
+  textDisplayLine?: number;
+  textDisplayText?: string;
+  /** The text goes through TextService filtering (or a filter helper) in the handler. */
+  textFiltered: boolean;
+  /** The client value moves the caller's own character (CFrame/Position/PivotTo/MoveTo). */
+  positionSinkLine?: number;
+  positionSinkText?: string;
+  /** The client value is part of an HttpService request URL, or its body. */
+  httpUrlLine?: number;
+  httpBodyLine?: number;
+  httpText?: string;
+  /** In the URL, the client value is the whole URL or its start (not just a query value). */
+  httpUrlWhole: boolean;
+  /** Escaped (UrlEncode), matched against an anchored pattern, or checked to be a number: safe inside a URL path or query. */
+  urlSafe: boolean;
 }
 
 export const ECON_WORDS =
@@ -78,8 +94,8 @@ function firstLine(lines: string[], re: RegExp): number | undefined {
   return undefined;
 }
 
-function firstLineWhere(lines: string[], pred: (line: string) => boolean): number | undefined {
-  for (let i = 0; i < lines.length; i++) if (pred(lines[i])) return i + 1;
+function firstLineWhere(lines: string[], pred: (line: string, i: number) => boolean): number | undefined {
+  for (let i = 0; i < lines.length; i++) if (pred(lines[i], i)) return i + 1;
   return undefined;
 }
 
@@ -111,7 +127,7 @@ export function collectAliases(name: string, maskedBody: string, playerName: str
       if (/^\s*(?:typeof|type)\s*\(/.test(rhs) || /[=~]=|[<>]/.test(rhs.replace(/->/g, ""))) {
         if (!/^\s*(?:tonumber|math\.|[A-Za-z_][\w.]*\s*:\s*FindFirstChild)/.test(rhs)) continue;
       }
-      const isLookup = new RegExp(`:\\s*(?:FindFirstChild|WaitForChild|FindFirstChildOfClass|FindFirstAncestor)\\w*\\s*\\(\\s*${ids}`).test(rhs);
+      const isLookup = new RegExp(`:\\s*(?:FindFirstChild|WaitForChild|FindFirstChildOfClass|FindFirstAncestor)\\w*\\s*\\(\\s*(?:tostring\\s*\\(\\s*)?${ids}`).test(rhs);
       for (const lhs of m[1].split(",")) {
         const nm = lhs.split(":")[0].trim();
         if (nm && !aliases.has(nm) && nm !== playerName) {
@@ -168,6 +184,8 @@ export function analyzeParam(
   // RemoteGuard's RemoteValidator module (and the same API under the name `Validator`)
   const rvMethods = new Set<string>();
   for (const vm of body.matchAll(new RegExp(`\\b(?:RemoteValidator|Validator)\\s*\\.\\s*(\\w+)\\s*\\(\\s*${ID}`, "g"))) rvMethods.add(vm[1]);
+  // SafeText.forBroadcast/forUser type-check, length-check and filter the text
+  if (new RegExp(`\\bSafeText\\s*\\.\\s*for\\w+\\s*\\(\\s*${ID}`).test(body)) rvMethods.add("string");
   const rv = (...names: string[]) => names.some((n) => rvMethods.has(n));
   const rvWhitelisted = rv("oneOf");
   const typeChecked = typeofCheck || isA || validatorLib || coerced || whitelisted || rvWhitelisted || getPlayerFrom || !!delegated || rvMethods.size > 0;
@@ -333,7 +351,8 @@ export function analyzeParam(
   const codeExecLine = firstLine(mlines, new RegExp(`\\b(?:loadstring|require|getfenv|setfenv)\\s*\\(\\s*${ID}`));
 
   // DataStores: client value used as the key, or written as the value
-  const dataStoreKeyLine = firstLine(mlines, new RegExp(`:\\s*(?:GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync)\\s*\\(\\s*[^,)]*${ID}`));
+  // HttpService:GetAsync(url) is a web request, not a DataStore read
+  const dataStoreKeyLine = firstLine(mlines, new RegExp(`(?<![Hh]ttp\\w*\\s*):\\s*(?:GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync)\\s*\\(\\s*[^,)]*${ID}`));
   let dataStoreValueLine = firstLine(mlines, new RegExp(`:\\s*SetAsync\\s*\\([^,]+,\\s*[^\\n]*${ID}`));
   if (dataStoreValueLine === undefined) {
     for (let i = 0; i < mlines.length && dataStoreValueLine === undefined; i++) {
@@ -346,6 +365,66 @@ export function analyzeParam(
       }
     }
   }
+
+  // ---------- text shown to other players ----------
+  const pn2 = playerName ? escapeRe(playerName) : "player";
+  const DISPLAY_ATTR = /SetAttribute\s*\(\s*["'`]\w*(?:Name|Text|Title|Bio|Message|Msg|Sign|Tag|Nick|Label|Caption|Status|Motto|Desc|Note|Chat)\w*["'`]/i;
+  const textDisplayLine = firstLineWhere(mlines, (l, i) =>
+    new RegExp(ID).test(l) &&
+    (new RegExp(`\\.(?:Text|ContentText|PlaceholderText|DisplayName|Nickname|PetName)\\s*=(?!=)[^\\n]*${ID}`).test(l) ||
+      new RegExp(`:\\s*FireAllClients\\s*\\([^\\n]*${ID}`).test(l) ||
+      (new RegExp(`:\\s*FireClient\\s*\\(\\s*([\\w.]+)[^\\n]*${ID}`).test(l) && !new RegExp(`:\\s*FireClient\\s*\\(\\s*${pn2}\\s*,`).test(l)) ||
+      (DISPLAY_ATTR.test(lines[i]) && new RegExp(`,[^\\n]*${ID}`).test(l)) ||
+      new RegExp(`(?:MessagingService|messaging)\\w*\\s*:\\s*PublishAsync\\s*\\([^\\n]*${ID}`, "i").test(l)),
+  );
+  const textFiltered =
+    has(`(?:FilterStringAsync|FilterStringForBroadcast|GetNonChatStringForBroadcastAsync|GetNonChatStringForUserAsync|GetChatForUserAsync)\\s*[(,][^\\n]*${ID}`) ||
+    has(`(?:SafeText|TextFilter)\\s*[.:]\\s*\\w+\\s*\\(\\s*${ID}`) ||
+    has(`\\b\\w*(?:[Ff]ilter|[Cc]ensor|[Ss]anitiz|[Mm]oderat)\\w*\\s*\\(\\s*[^)\\n]*${ID}`);
+
+  // ---------- the client moves its own character ----------
+  const CHAR = `(?:${pn2}\\.Character|[Cc]haracter|[Cc]har|HumanoidRootPart|[Rr]oot[Pp]art|\\b[Rr]oot|[Hh]rp)`;
+  // CFrame.lookAt(root.Position, root.Position + dir) / CFrame.new(pos, lookAt) only turn the character
+  // when the client value is not in the first (position) argument
+  const rotationOnly = (l: string) => {
+    // CFrame.lookAt(pos, target): the first argument is the position, so a
+    // client value only in the second one turns the character, it does not move it.
+    // CFrame.new(a, b) is the same only in its two-vector form, so ask for .Position there.
+    const m = /CFrame\.(lookAt|new)\s*\(([^,()]*(?:\([^()]*\))?[^,()]*),/.exec(l);
+    return !!m && !new RegExp(ID).test(m[2]) && (m[1] === "lookAt" || /\.Position\b/.test(m[2]));
+  };
+  const positionSinkLine = firstLineWhere(mlines, (l) =>
+    !rotationOnly(l) &&
+    (new RegExp(`${CHAR}[\\w.:()"']*\\.(?:CFrame|Position)\\s*=(?!=)[^\\n]*${DID}`).test(l) ||
+      new RegExp(`${CHAR}[\\w.:()"']*:\\s*(?:PivotTo|MoveTo|SetPrimaryPartCFrame|TranslateBy)\\s*\\([^\\n]*${DID}`).test(l)),
+  );
+
+  // ---------- client data in HTTP requests ----------
+  let httpUrlLine: number | undefined;
+  let httpBodyLine: number | undefined;
+  let httpUrlWhole = false;
+  for (let i = 0; i < mlines.length; i++) {
+    const l = lines[i];
+    if (!new RegExp(ID).test(l)) continue;
+    // HttpService:GetAsync(url, ...) or pcall(HttpService.GetAsync, HttpService, url, ...)
+    const call =
+      /:\s*(PostAsync|GetAsync|RequestAsync|GetAsyncFullUrl)\s*\(\s*(.*)$/.exec(l) ??
+      /pcall\s*\(\s*[\w.]+\.(PostAsync|GetAsync|RequestAsync)\s*,\s*[\w.]+\s*,\s*(.*)$/.exec(l);
+    if (!call) continue;
+    // first argument (or Url = ... for RequestAsync)
+    const args = call[2];
+    const urlArg = call[1] === "RequestAsync" ? (/Url\s*=\s*([^,}]+)/.exec(args)?.[1] ?? "") : args.split(",")[0];
+    if (new RegExp(ID).test(urlArg)) {
+      httpUrlLine ??= i + 1;
+      if (new RegExp(`^\\s*\\(?\\s*${ID}`).test(urlArg)) httpUrlWhole = true;
+    } else httpBodyLine ??= i + 1;
+  }
+  const httpLine = httpUrlLine ?? httpBodyLine;
+  const urlSafe =
+    has(`UrlEncode\\s*\\(\\s*${ID}`) ||
+    has(`(?:string\\.match\\s*\\(\\s*${ID}\\s*,|${ID}\\s*:\\s*match\\s*\\()\\s*["']\\^[^"'\\n]*\\$["']`) ||
+    rv("number") ||
+    has(`typeof\\s*\\(\\s*${ID}\\s*\\)\\s*~=\\s*["']number["']`);
 
   return {
     name,
@@ -385,5 +464,15 @@ export function analyzeParam(
     dataStoreKeyText: dataStoreKeyLine ? lines[dataStoreKeyLine - 1].trim() : undefined,
     dataStoreValueLine,
     dataStoreValueText: dataStoreValueLine ? lines[dataStoreValueLine - 1].trim() : undefined,
+    textDisplayLine,
+    textDisplayText: textDisplayLine ? lines[textDisplayLine - 1].trim() : undefined,
+    textFiltered,
+    positionSinkLine,
+    positionSinkText: positionSinkLine ? lines[positionSinkLine - 1].trim() : undefined,
+    httpUrlLine,
+    httpBodyLine,
+    httpText: httpLine ? lines[httpLine - 1].trim() : undefined,
+    httpUrlWhole,
+    urlSafe,
   };
 }

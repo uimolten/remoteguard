@@ -1,6 +1,6 @@
 -- @remote Teleport
 -- @kind Event
--- @expect MISSING_TYPE_CHECK, MISSING_NUMERIC_VALIDATION
+-- @expect MISSING_TYPE_CHECK, CLIENT_SETS_POSITION
 -- @baseline CFrame.new(0, 10, 0)
 -- Planted bug: client picks any CFrame, including NaN.
 local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")

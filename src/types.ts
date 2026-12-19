@@ -41,7 +41,13 @@ export type RuleId =
   | "DS_NO_PCALL"
   | "DS_SETASYNC_PLAYER_DATA"
   | "DS_NO_BINDTOCLOSE"
-  | "DS_NO_SESSION_LOCK";
+  | "DS_NO_SESSION_LOCK"
+  | "TEXT_NOT_FILTERED"
+  | "CLIENT_SETS_POSITION"
+  | "CLIENT_TO_HTTP"
+  | "CLIENT_SIDE_GATE"
+  | "CLIENT_SIDE_ANTICHEAT"
+  | "CLIENT_ONLY_CHANGE";
 
 export interface Finding {
   rule: RuleId | string;

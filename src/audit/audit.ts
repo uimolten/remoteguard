@@ -17,7 +17,7 @@ export interface HandlerReport {
   facts: ParamFacts[];
   rateLimited: boolean;
   stateGuarded: boolean;
-  mutates: { economy: boolean; inventory: boolean; health: boolean; any: boolean };
+  mutates: { economy: boolean; inventory: boolean; health: boolean; http?: boolean; any: boolean };
 }
 
 export interface AuditResult {
@@ -35,6 +35,10 @@ function rateLimitEvidence(body: string, whole: string): { per: boolean; weak: b
   const timeFn = /os\.clock\s*\(|\btick\s*\(\s*\)|\btime\s*\(\s*\)|GetServerTimeNow|os\.time\s*\(|DateTime\.now/;
   const words = /rate|throttl|cooldown|cool_down|budget|lastFire|lastCall|lastUse|lastRequest|lastTime|spam|limiter|Limiter|tokens|bucket/i;
   if (timeFn.test(body) || words.test(body)) return { per: true, weak: false };
+  // a limiter object (`signLimit:allow(player)`) or a once-per-player guard (`if sent[player.UserId] then return end`)
+  if (/\b\w*[Ll]imit\w*\s*:\s*(?:allow|check|consume|try)\w*\s*\(/.test(body)) return { per: true, weak: false };
+  const once = /\bif\s+(\w+)\s*\[\s*(?:player|plr|p)(?:\.UserId)?\s*\]\s*then\s+return\b/.exec(body);
+  if (once && new RegExp(`\\b${once[1]}\\s*\\[\\s*(?:player|plr|p)(?:\\.UserId)?\\s*\\]\\s*=\\s*(?:true|os\\.|tick)`).test(body)) return { per: true, weak: false };
   // a limiter defined elsewhere in the file and called from the body
   const helper = /\b([A-Za-z_]\w*)\s*\(/g;
   let m: RegExpExecArray | null;
@@ -82,7 +86,10 @@ function mutationFlags(body: string, masked: string) {
   const inserts = [...masked.matchAll(/table\.insert\s*\(\s*([A-Za-z_][\w.]*)/g)].some((m) => !localTables.has(m[1]));
   const inventory = inserts || /:\s*Clone\s*\(|\.Parent\s*=(?!=)|:\s*Destroy\s*\(/.test(masked);
   const health = /:\s*TakeDamage\s*\(|\.Health\s*[-+]?=(?!=)|:\s*Kick\s*\(|:\s*BreakJoints\s*\(/.test(masked);
-  return { economy, inventory, health, any: economy || inventory || health };
+  // outside requests and messages broadcast to everyone are side effects worth limiting too
+  const outward = /:\s*(?:PostAsync|GetAsync|RequestAsync|PublishAsync|FireAllClients)\s*\(/.test(masked);
+  const http = /:\s*(?:PostAsync|GetAsync|RequestAsync)\s*\(|\.(?:PostAsync|GetAsync|RequestAsync)\s*,/.test(masked);
+  return { economy, inventory, health, http, any: economy || inventory || health || outward || http };
 }
 
 interface Decrement {
@@ -392,8 +399,23 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string): Ha
       }
     }
 
+    // ---- the client moves its own character (teleport anywhere) ----
+    const teleport = f.positionSinkLine !== undefined && !f.whitelisted && !f.proximityChecked && !(f.upperBound && f.vector);
+    if (teleport) {
+      add({
+        rule: "CLIENT_SETS_POSITION",
+        severity: "high",
+        title: `Client chooses where its character goes: \`${f.name}\``,
+        detail: `\`${f.positionSinkText}\` moves the player's character to a position the client sent, with no check of how far it is from where they are. An exploiter can teleport anywhere: past obby stages and walls, into VIP rooms, onto other players' plots, out of the map.`,
+        param: f.name,
+        line: lineAt(h, f.positionSinkLine),
+        evidence: f.positionSinkText,
+        fix: `Let the client send a choice (a checkpoint or destination id) and look the position up on the server, e.g. \`local cf = CHECKPOINTS[id]\`. If it must send a position, check \`RemoteValidator.cframe(${f.name})\` and that it is within a short distance of the character's current position.`,
+      });
+    }
+
     // ---- numbers: NaN / inf / range ----
-    if (f.numeric && f.economySinkLine === undefined && !f.whitelisted) {
+    if (f.numeric && f.economySinkLine === undefined && !f.whitelisted && !(teleport && (f.numericSinkLine === undefined || f.numericSinkLine === f.positionSinkLine))) {
       const sink = f.numericSinkLine ?? f.loopBoundLine;
       if (!f.lowerBound && !f.upperBound) {
         add({
@@ -463,6 +485,49 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string): Ha
         line: lineAt(h, f.stringSinkLine),
         evidence: f.stringSinkText,
         fix: FIX.string(f.name),
+      });
+    }
+
+    // ---- text shown to other players must be filtered ----
+    if (f.textDisplayLine !== undefined && !f.textFiltered && !f.whitelisted && !f.instancey && !f.vector && (f.stringy || !f.numeric)) {
+      add({
+        rule: "TEXT_NOT_FILTERED",
+        severity: "high",
+        title: `Player text \`${f.name}\` is shown to others without filtering`,
+        detail: `\`${f.textDisplayText}\` shows text a player typed to other players without TextService filtering. Roblox requires filtering for all player-written text that others can see (pet names, signs, nametags, custom chat), and removes games that don't filter until filtering is added.`,
+        param: f.name,
+        line: lineAt(h, f.textDisplayLine),
+        evidence: f.textDisplayText,
+        fix: `Filter on the server before showing it: \`local result = TextService:FilterStringAsync(${f.name}, ${pl}.UserId)\` then \`result:GetNonChatStringForBroadcastAsync()\` (in a pcall; show nothing if it fails). \`SafeText.forBroadcast(${f.name}, ${pl})\` does this for you. Refilter saved text when you load it.`,
+      });
+    }
+
+    // ---- client data in HTTP requests ----
+    if (f.httpUrlLine !== undefined && !f.whitelisted && !(f.urlSafe && !f.httpUrlWhole)) {
+      add({
+        rule: "CLIENT_TO_HTTP",
+        severity: f.httpUrlWhole ? "critical" : "high",
+        title: f.httpUrlWhole ? `Client chooses the URL the server requests: \`${f.name}\`` : `Client value \`${f.name}\` is put into a request URL`,
+        detail: f.httpUrlWhole
+          ? `\`${f.httpText}\` makes your server send an HTTP request to a URL the client picked. Exploiters can use your game to hit any web address (spam, abuse of your API keys and headers, attacks that get traced to your game).`
+          : `\`${f.httpText}\` builds a request URL from client text. Unescaped input can change the path or query (extra parameters, other endpoints of the same API).`,
+        param: f.name,
+        line: lineAt(h, f.httpUrlLine),
+        evidence: f.httpText,
+        fix: f.httpUrlWhole
+          ? `Never request a client-provided URL. Keep the URLs on the server and let the client pick from a fixed list by id.`
+          : `Whitelist the value (e.g. \`RemoteValidator.oneOf\`) or escape it with \`HttpService:UrlEncode(${f.name})\`, and rate-limit the remote.`,
+      });
+    } else if (f.httpBodyLine !== undefined && f.httpUrlLine === undefined && !f.whitelisted && !(f.lengthChecked && rateLimitEvidence(h.body, wholeClean).per)) {
+      add({
+        rule: "CLIENT_TO_HTTP",
+        severity: "medium",
+        title: `Client text \`${f.name}\` is forwarded to an outside web service`,
+        detail: `\`${f.httpText}\` sends what the client typed to a web service (often a Discord webhook). Exploiters can spam it from a loop: Discord rate-limits or deletes the webhook, and anything they write is posted under your game's name. HttpService also has a per-server request limit that spam uses up.`,
+        param: f.name,
+        line: lineAt(h, f.httpBodyLine),
+        evidence: f.httpText,
+        fix: `Rate-limit per player (RateLimiter), cap the length (RemoteValidator.string), and send server-built messages rather than raw client text. For Discord, use a relay/proxy with its own limits.`,
       });
     }
 

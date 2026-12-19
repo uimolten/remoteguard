@@ -65,7 +65,7 @@ describe("MCP server", () => {
     expect(mod).toContain("RateLimiter.new");
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri).sort()).toEqual([
-      "remoteguard://modules/RateLimiter.luau", "remoteguard://modules/RemoteValidator.luau", "remoteguard://modules/SafeDataStore.luau", "remoteguard://rules/zero-trust",
+      "remoteguard://modules/MovementGuard.luau", "remoteguard://modules/RateLimiter.luau", "remoteguard://modules/RemoteValidator.luau", "remoteguard://modules/SafeDataStore.luau", "remoteguard://modules/SafeText.luau", "remoteguard://rules/zero-trust",
     ]);
     const rules = await client.readResource({ uri: "remoteguard://rules/zero-trust" });
     expect((rules.contents[0] as { text: string }).text).toContain("zero-trust");

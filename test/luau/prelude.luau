@@ -163,6 +163,48 @@ end
 
 warn = function() end
 
+-- TextService: "badword" is filtered to hashes; set textServiceDown = true to make it fail
+textServiceDown = false
+local TextService = newInstance("TextService", "TextService", game)
+TextService.calls = 0
+function TextService:FilterStringAsync(text, userId)
+	self.calls += 1
+	if textServiceDown then error("TextService is unavailable") end
+	assert(typeof(userId) == "number", "userId must be a number")
+	local filtered = string.gsub(text, "badword", "#######")
+	return {
+		GetNonChatStringForBroadcastAsync = function() return filtered end,
+		GetNonChatStringForUserAsync = function(_, toUserId) assert(typeof(toUserId) == "number") return filtered end,
+	}
+end
+
+-- Raycasts against axis-aligned walls along X: walls = { { part = <Part>, minX = 10, maxX = 11 } }
+walls = {}
+Enum = { RaycastFilterType = { Exclude = "Exclude" } }
+RaycastParams = { new = function() return {} end }
+function InstanceMeta:Raycast(origin, direction)
+	local x0, x1 = origin.X, origin.X + direction.X
+	local best, bestT = nil, math.huge
+	for _, w in walls do
+		local face = if direction.X >= 0 then w.minX else w.maxX
+		if direction.X ~= 0 and (face - x0) / direction.X >= 0 and (face - x0) / direction.X <= 1 then
+			local t = (face - x0) / direction.X
+			if t < bestT then best, bestT = w, t end
+		elseif x0 > w.minX and x0 < w.maxX and x1 > w.minX and x1 < w.maxX then
+			best, bestT = w, 0
+		end
+	end
+	if not best then return nil end
+	return { Instance = best.part, Position = origin + Vector3.new(direction.X * bestT, direction.Y * bestT, direction.Z * bestT) }
+end
+function InstanceMeta:GetFullName() return self.Name end
+-- PhysicsService: the "VIP" group may pass "VIPDoor"
+local PhysicsService = newInstance("PhysicsService", "PhysicsService", game)
+function PhysicsService:CollisionGroupsAreCollidable(a, b)
+	if (a == "VIPDoor" and b == "VIP") or (a == "VIP" and b == "VIPDoor") then return false end
+	return true
+end
+
 local failures = 0
 local passes = 0
 function check(name, cond)
