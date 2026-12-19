@@ -17,7 +17,7 @@ import { scanExposure } from "./scan/exposure.js";
 import type { ScriptInput } from "./scan/scripts.js";
 import { SEVERITIES, type Finding } from "./types.js";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 // ---------------- schemas (exported for tests) ----------------
 const luauCode = z.string().min(1).max(500_000).describe("Luau source: a whole Script or just the handler function");

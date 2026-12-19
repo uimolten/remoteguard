@@ -1,6 +1,6 @@
 {
   "name": "remoteguard-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server that finds exploitable RemoteEvents/RemoteFunctions in Roblox games, working alongside the Roblox Studio MCP.",
   "main": "dist/index.js",
   "scripts": {
