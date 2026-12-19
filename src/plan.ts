@@ -17,8 +17,11 @@ The server is the only thing you control. Everything a client sends, and everyth
 8. **ProcessReceipt:** look up the buyer with \`GetPlayerByUserId(receipt.PlayerId)\`, grant by \`receipt.ProductId\`, save (in pcall) *before* returning \`PurchaseGranted\`, return \`NotProcessedYet\` on any failure, and remember \`PurchaseId\` so retries don't grant twice.
 9. **Clients can read everything in ReplicatedStorage, ReplicatedFirst, Workspace, StarterGui, StarterPlayer and StarterPack.** No webhooks, API keys, admin lists or server logic there. Secrets go in Roblox Secrets (\`HttpService:GetSecret\`), server code in ServerScriptService/ServerStorage.
 10. **No code from outside your place.** No \`require(<asset id>)\`, \`loadstring\`, \`getfenv/setfenv\` or \`InsertService:LoadAsset\` at runtime. Read every script that comes with a free model.
-11. **Admin checks happen on the server**, by UserId or group rank, every time an admin remote is fired.
-12. **Only test your own games, in Studio playtests.** Never attack live servers or other people's games.
+11. **Admin, gamepass and group checks happen on the server**, every time the thing they unlock is used. A check in a LocalScript only decides what the UI shows: exploiters skip it, fire the remote themselves, and walk (or noclip) through doors that only open on their screen.
+12. **Filter all player text others can see.** Pet names, signs, bios, custom chat: run them through \`TextService:FilterStringAsync\` and \`GetNonChatStringForBroadcastAsync\` on the server (\`SafeText\`), and refilter saved text when you show it again. Roblox removes games that don't.
+13. **Clients own their character's movement.** Never move a character to a position the client sent; let it pick a checkpoint id the server looks up. Check speed, flying and noclip on the server (\`MovementGuard\`) and set players back instead of kicking. Anti-cheats in LocalScripts get deleted.
+14. **Don't make web requests the client controls.** No client-chosen URLs; escape (\`HttpService:UrlEncode\`) or allow-list client values in URLs; rate-limit and cap anything forwarded to a webhook.
+15. **Only test your own games, in Studio playtests.** Never attack live servers or other people's games.
 `;
 
 const SEVERITY_GUIDE = Object.entries(SEVERITY_MEANING)
@@ -52,7 +55,7 @@ export function planAudit(mode: AuditMode = "fix", opts: { studio?: boolean; sco
     );
   }
   steps.push(
-    "Static checks: call `audit_scripts` with the scripts (or the inventory JSON). It runs the remote audit (every handler, including Knit services, networking-library wrappers, ModuleScript handlers and ProcessReceipt), the backdoor scan, the exposure scan, the DataStore audit and the distance checks in one go. For a single handler you can use `audit_remote`, `scan_backdoors`, `scan_exposure` or `audit_datastore` directly.",
+    "Static checks: call `audit_scripts` with the scripts (or the inventory JSON). It runs the remote audit (every handler, including Knit services, networking-library wrappers, ModuleScript handlers and ProcessReceipt), the backdoor scan, the exposure scan, the DataStore audit, the distance checks and the client-trust check (gamepass/admin checks and anti-cheats that only run in LocalScripts) in one go. Pass the LocalScripts too, so client-side checks can be matched with their server handlers. For one area you can use `audit_remote`, `scan_backdoors`, `scan_exposure`, `audit_datastore` or `scan_client_trust` directly.",
   );
   if (studio && mode !== "report_only") {
     steps.push(
