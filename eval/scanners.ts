@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scanBackdoors } from "../src/scan/backdoor.js";
+import { scanClientTrust } from "../src/scan/clienttrust.js";
 import { auditDataStores } from "../src/scan/datastore.js";
 import { scanDistance } from "../src/scan/distance.js";
 import { scanExposure } from "../src/scan/exposure.js";
@@ -16,6 +17,7 @@ export const SCANNERS: Record<string, (s: ScriptInput[]) => ScanResult> = {
   exposure: scanExposure,
   datastore: auditDataStores,
   distance: scanDistance,
+  clienttrust: scanClientTrust,
 };
 
 export interface ScannerFixture {
