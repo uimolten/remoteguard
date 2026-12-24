@@ -12,7 +12,7 @@
 	RemoteGuard exploit lab (server side).
 
 	Open this place in Roblox Studio and press Play (F5). It plants vulnerable remotes next to fixed ones, attacks both
-	from the client the way an exploiter would, and prints a summary in the Output window after about a minute.
+	from the client the way an exploiter would, and prints a summary in the Output window after about two minutes.
 
 	Studio playtests only: it refuses to run anywhere else. It saves nothing and uses no DataStores.
 ]]
@@ -268,6 +268,14 @@ wall.Size = Vector3.new(60, 30, 2)
 wall.Position = Vector3.new(0, 15, 40)
 wall.Parent = workspace
 
+-- a pillar to walk around
+local pillar = Instance.new("Part")
+pillar.Name = "LabPillar"
+pillar.Anchored = true
+pillar.Size = Vector3.new(3, 30, 3)
+pillar.Position = Vector3.new(20, 15, 0)
+pillar.Parent = workspace
+
 folder.Parent = ReplicatedStorage
 
 ---------------------------------------------------------------- the run
@@ -308,7 +316,7 @@ local function guarded(name: string, fn: () -> ())
 end
 
 local function run(player: Player)
-	print("[lab] RemoteGuard lab started. Leave the game alone for about a minute.")
+	print("[lab] RemoteGuard lab started. Leave the game alone for about two minutes.")
 	goHome(player)
 	if runClient(player, "ready") then
 		report("ERROR", "setup", "the lab client did not start")
@@ -355,23 +363,49 @@ local function run(player: Player)
 		end)
 	end)
 
+	guarded("setup", function()
+		local root = rootOf(player) :: BasePart
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { player.Character :: Instance }
+		local floor = workspace:Raycast(root.Position, Vector3.new(0, -100, 0), params)
+		local hum = (player.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
+		report("SETUP", "character", string.format("%s, hip height %.1f, stands %.1f studs above %s", hum.RigType.Name, hum.HipHeight, if floor then floor.Distance else -1, if floor then floor.Instance.Name else "nothing"))
+	end)
+
+	-- each far test has a near one: if the near one does nothing either, the far one proves nothing
 	guarded("sword Touched", function()
-		local sword = makeSword()
-		sword.Parent = player:WaitForChild("Backpack")
-		local note = runClient(player, "Sword", dummy)
-		task.wait(0.5)
-		report("OBSERVED", "Touched on a held tool", string.format("%d touch(es) of a target 150 studs away reached the server%s", touchHits, if note then " (" .. note .. ")" else ""))
-		sword:Destroy()
-		goHome(player)
+		local home = dummy:GetPivot()
+		for _, where in { "6 studs away (control)", "150 studs away" } do
+			local root = rootOf(player) :: BasePart
+			dummy:PivotTo(if where == "150 studs away" then home else CFrame.new(root.Position + Vector3.new(6, 0, 0)))
+			touchHits = 0
+			local sword = makeSword()
+			sword.Parent = player:WaitForChild("Backpack")
+			local note = runClient(player, "Sword", dummy)
+			task.wait(0.5)
+			report("OBSERVED", "Touched on a held tool, handle made huge by the client", string.format("target %s: %d touch(es) reached the server%s", where, touchHits, if note then " (" .. note .. ")" else ""))
+			sword:Destroy()
+			goHome(player)
+		end
+		dummy:PivotTo(home)
 	end)
 
 	guarded("prompt", function()
-		local note = runClient(player, "Prompt", prompt)
-		task.wait(0.5)
-		report("OBSERVED", "ProximityPrompt from 150 studs (hold time 1 s, held 0.1 s)", string.format(
-			"server saw HoldBegan %d, HoldEnded %d, Triggered %d%s",
-			promptEvents.PromptButtonHoldBegan, promptEvents.PromptButtonHoldEnded, promptEvents.Triggered, if note then " (" .. note .. ")" else ""
-		))
+		local far = promptPart.Position
+		for _, where in { "5 studs away (control)", "150 studs away" } do
+			local root = rootOf(player) :: BasePart
+			promptPart.Position = if where == "150 studs away" then far else root.Position + Vector3.new(5, 0, 0)
+			for name in promptEvents do
+				promptEvents[name] = 0
+			end
+			task.wait(1)
+			local note = runClient(player, "Prompt", prompt)
+			task.wait(0.5)
+			report("OBSERVED", "ProximityPrompt (hold time 1 s, held 0.1 s by the client)", string.format(
+				"%s: server saw HoldBegan %d, HoldEnded %d, Triggered %d%s", where,
+				promptEvents.PromptButtonHoldBegan, promptEvents.PromptButtonHoldEnded, promptEvents.Triggered, if note then " (" .. note .. ")" else ""
+			))
+		end
 	end)
 
 	guarded("WalkSpeed", function()
@@ -403,6 +437,14 @@ local function run(player: Player)
 
 	-- MovementGuard: honest play first (must not be set back), then cheats (must be)
 	guarded("MovementGuard", function()
+		do
+			local note = runClient(player, "Noclip")
+			task.wait(1)
+			local root = rootOf(player)
+			local z = if root then root.Position.Z else 0
+			report(if note then "ERROR" elseif z > 41 then "EXPLOIT" else "NO-HIT", "client walks through a wall, MovementGuard off", string.format("wall at Z 39 to 41, ended at Z %.1f%s", z, if note then " (" .. note .. ")" else ""))
+			goHome(player)
+		end
 		local flags: { string } = {}
 		MovementGuard.start({
 			onFlag = function(_, reason, detail)
@@ -426,12 +468,15 @@ local function run(player: Player)
 		step("Walk", "walking and jumping for 6 s", false, anywhere)
 		step("Teleport", "client teleports 200 studs", true, function(p) return p.Magnitude < 100 end)
 		step("Fly", "client rises 150 studs in 1 s", true, function(p) return p.Y < 60 end)
-		step("Noclip", "client moves through a wall in small steps", true, function(p) return p.Z < 40 end)
+		step("Push", "pushing against a wall and sliding along it", false, anywhere)
+		step("Pillar", "walking tightly around a pillar twice", false, anywhere)
+		step("Noclip", "client walks through a wall", true, function(p) return p.Z < 41 end)
+		step("SlowNoclip", "client walks through a wall and waits inside it", true, function(p) return p.Z < 41 end)
 		step("SpeedHack", "client runs at WalkSpeed 100 for 2 s", true, function(p) return p.Magnitude < 150 end)
 	end)
 
 	print("\n========== RemoteGuard lab results: copy from here ==========")
-	print("lab 1, " .. #results .. " lines\n" .. table.concat(results, "\n"))
+	print("lab 2, " .. #results .. " lines\n" .. table.concat(results, "\n"))
 	print("========== copy to here ==========")
 end
 
@@ -476,8 +521,9 @@ end
 	- speed / teleport: horizontal distance moved vs. the server's WalkSpeed (client WalkSpeed changes
 	  don't replicate, so the server value is the real one), plus slack for lag
 	- flying up: upward distance vs. a generous rise limit (falling is never flagged)
-	- noclip: a ray from the last good position to the new one, and back; if both hit the same anchored,
-	  collidable part the character went through a wall. Parts the character's collision group may pass
+	- noclip: a line from the last good position to the new one. If it goes into an anchored, collidable
+	  part and out the other side, the character went through a wall. While the character is inside a
+	  part, the last position outside it is kept, so walking through slowly is caught too. Parts the character's collision group may pass
 	  (e.g. a VIP door made non-collidable for a "VIP" group on the server) are allowed.
 
 	When a check fails it puts the character back at its last good position. It never kicks or bans:
@@ -486,6 +532,8 @@ end
 	Before you move a player on the server (teleport pads, respawn at checkpoint), call
 	MovementGuard.allowTeleport(player) so the jump isn't treated as cheating. Seated players
 	(vehicles) are skipped.
+
+	Not caught: staying inside a wall without coming out. Walls made of Terrain have not been tested.
 
 	It is a deterrent, not a guarantee: tune the numbers for your game and test in a playtest.
 ]]
@@ -502,7 +550,7 @@ export type Config = {
 	onFlag: ((player: Player, reason: string, detail: string) -> ())?,
 }
 
-type State = { safe: CFrame, last: Vector3, time: number, graceUntil: number }
+type State = { safe: CFrame, last: Vector3, outside: Vector3, time: number, graceUntil: number }
 
 local config = {
 	interval = 0.25,
@@ -538,27 +586,41 @@ local function canPass(root: BasePart, part: BasePart): boolean
 	return ok and collidable == false
 end
 
-local function throughWall(player: Player, root: BasePart, from: Vector3, to: Vector3): BasePart?
+local MAX_PARTS = 8 -- parts looked at on one straight line
+
+--- Looks at every solid part between two positions. Returns the first one the line goes in and out of,
+--- and whether `to` is still inside one (a ray that starts inside a part does not hit it).
+local function crossed(player: Player, root: BasePart, from: Vector3, to: Vector3): (BasePart?, boolean)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character :: Instance }
-	local forward = workspace:Raycast(from, to - from, params)
-	if not forward or not forward.Instance:IsA("BasePart") then
-		return nil
+	local ignore: { Instance } = { player.Character :: Instance }
+	local inside = false
+	for _ = 1, MAX_PARTS do
+		params.FilterDescendantsInstances = ignore
+		local entry = workspace:Raycast(from, to - from, params)
+		if not entry then
+			break
+		end
+		local hit = entry.Instance
+		if hit:IsA("BasePart") and not canPass(root, hit) then
+			local only = RaycastParams.new()
+			only.FilterType = Enum.RaycastFilterType.Include
+			only.FilterDescendantsInstances = { hit }
+			local exit = workspace:Raycast(to, from - to, only)
+			if not exit then
+				inside = true
+			elseif (exit.Position - entry.Position).Magnitude >= config.minWallThickness then
+				return hit, false
+			end
+			-- anything thinner is a clipped corner
+		end
+		table.insert(ignore, hit)
 	end
-	local back = workspace:Raycast(to, from - to, params)
-	if not back or back.Instance ~= forward.Instance then
-		return nil
-	end
-	local part = forward.Instance :: BasePart
-	if canPass(root, part) then
-		return nil
-	end
-	return part
+	return nil, inside
 end
 
 local function reset(player: Player, root: BasePart, now: number)
-	states[player] = { safe = root.CFrame, last = root.Position, time = now, graceUntil = 0 }
+	states[player] = { safe = root.CFrame, last = root.Position, outside = root.Position, time = now, graceUntil = 0 }
 end
 
 --- Run one check for one player. `start` calls this for everyone; it is public for tests.
@@ -576,7 +638,7 @@ function MovementGuard.step(player: Player, now: number): string?
 	end
 	if now < state.graceUntil then
 		-- a server teleport is in progress: accept wherever the character is now
-		state.safe, state.last, state.time = root.CFrame, root.Position, now
+		state.safe, state.last, state.outside, state.time = root.CFrame, root.Position, root.Position, now
 		return nil
 	end
 	local dt = now - state.time
@@ -590,6 +652,7 @@ function MovementGuard.step(player: Player, now: number): string?
 	local allowedUp = config.maxRiseSpeed * dt + config.slack
 
 	local reason: string?, detail = nil, ""
+	local inside = false
 	if horizontal > allowedH then
 		reason = "speed"
 		detail = string.format("moved %.1f studs in %.2fs (limit %.1f)", horizontal, dt, allowedH)
@@ -597,7 +660,8 @@ function MovementGuard.step(player: Player, now: number): string?
 		reason = "fly"
 		detail = string.format("rose %.1f studs in %.2fs (limit %.1f)", delta.Y, dt, allowedUp)
 	elseif config.noclip then
-		local wall = throughWall(player, root, state.last, pos)
+		local wall
+		wall, inside = crossed(player, root, state.outside, pos)
 		if wall then
 			reason = "noclip"
 			detail = "went through " .. wall:GetFullName()
@@ -608,15 +672,19 @@ function MovementGuard.step(player: Player, now: number): string?
 		root.CFrame = state.safe
 		root.AssemblyLinearVelocity = Vector3.zero
 		state.last = state.safe.Position
+		state.outside = state.safe.Position
 		state.time = now
 		if config.onFlag then
 			task.spawn(config.onFlag, player, reason, detail)
 		end
 		return reason
 	end
-	state.safe = root.CFrame
 	state.last = pos
 	state.time = now
+	if not inside then
+		state.safe = root.CFrame
+		state.outside = pos
+	end
 	return nil
 end
 
@@ -1174,6 +1242,38 @@ remotes:WaitForChild("Ask").OnClientInvoke = function()
 	task.wait(1e6)
 end
 
+-- walks through the wall at Z = 40 at about 14 studs a second (slower than walking), with collisions turned off the way
+-- noclip scripts do it: before every physics step. `pause` waits that long inside the wall.
+local function noclip(pause: number)
+	local _, root = parts()
+	local char = root.Parent :: Model
+	local c = RunService.Stepped:Connect(function()
+		for _, p in char:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+			end
+		end
+	end)
+	local waited = false
+	local height = root.Position.Y
+	for _ = 1, 125 do
+		local z = root.Position.Z + 0.47
+		root.CFrame = CFrame.new(0, height, z)
+		root.AssemblyLinearVelocity = Vector3.zero
+		if pause > 0 and not waited and z >= 39.8 and z <= 40.6 then
+			waited = true
+			local untilT = os.clock() + pause
+			while os.clock() < untilT do
+				root.CFrame = CFrame.new(0, height, 40)
+				root.AssemblyLinearVelocity = Vector3.zero
+				task.wait()
+			end
+		end
+		task.wait(1 / 30)
+	end
+	c:Disconnect()
+end
+
 local ATTACKS: { [string]: (...any) -> () } = {
 	ready = function() end,
 	BuyPrice = function(name) burst(name, 1, -1000000) end,
@@ -1190,7 +1290,7 @@ local ATTACKS: { [string]: (...any) -> () } = {
 		task.wait(0.5)
 		-- the classic reach cheat: a giant handle, on this client only
 		local handle = tool:WaitForChild("Handle")
-		handle.Size = Vector3.new(1, 1, 400)
+		handle.Size = Vector3.new(400, 4, 400)
 		local hum2, root = parts()
 		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(dummy:GetPivot().Position.X, root.Position.Y, dummy:GetPivot().Position.Z))
 		task.wait(1)
@@ -1233,11 +1333,35 @@ local ATTACKS: { [string]: (...any) -> () } = {
 		end
 	end,
 	Noclip = function()
-		local _, root = parts()
-		-- about 14 studs a second, slower than walking, straight through the wall at Z = 40
-		for _ = 1, 110 do
-			root.CFrame = CFrame.new(root.Position + Vector3.new(0, 0, 0.47))
-			task.wait(1 / 30)
+		noclip(0)
+	end,
+	SlowNoclip = function()
+		noclip(1.2)
+	end,
+	-- honest play: push against the wall, then slide along it
+	Push = function()
+		local hum, root = parts()
+		hum:MoveTo(Vector3.new(0, root.Position.Y, 60))
+		task.wait(3.5)
+		hum:MoveTo(Vector3.new(12, root.Position.Y, 60))
+		task.wait(1.5)
+	end,
+	-- honest play: walk tightly around a pillar twice
+	Pillar = function()
+		local hum, root = parts()
+		local deadline = os.clock() + 12
+		for _ = 1, 2 do
+			for _, p in { { 17, -3 }, { 23, -3 }, { 23, 3 }, { 17, 3 } } do
+				hum:MoveTo(Vector3.new(p[1], root.Position.Y, p[2]))
+				local arrived = false
+				local c = hum.MoveToFinished:Once(function()
+					arrived = true
+				end)
+				while not arrived and os.clock() < deadline do
+					task.wait()
+				end
+				c:Disconnect()
+			end
 		end
 	end,
 	SpeedHack = function()

@@ -17,8 +17,9 @@
 	- speed / teleport: horizontal distance moved vs. the server's WalkSpeed (client WalkSpeed changes
 	  don't replicate, so the server value is the real one), plus slack for lag
 	- flying up: upward distance vs. a generous rise limit (falling is never flagged)
-	- noclip: a ray from the last good position to the new one, and back; if both hit the same anchored,
-	  collidable part the character went through a wall. Parts the character's collision group may pass
+	- noclip: a line from the last good position to the new one. If it goes into an anchored, collidable
+	  part and out the other side, the character went through a wall. While the character is inside a
+	  part, the last position outside it is kept, so walking through slowly is caught too. Parts the character's collision group may pass
 	  (e.g. a VIP door made non-collidable for a "VIP" group on the server) are allowed.
 
 	When a check fails it puts the character back at its last good position. It never kicks or bans:
@@ -27,6 +28,8 @@
 	Before you move a player on the server (teleport pads, respawn at checkpoint), call
 	MovementGuard.allowTeleport(player) so the jump isn't treated as cheating. Seated players
 	(vehicles) are skipped.
+
+	Not caught: staying inside a wall without coming out. Walls made of Terrain have not been tested.
 
 	It is a deterrent, not a guarantee: tune the numbers for your game and test in a playtest.
 ]]
@@ -43,7 +46,7 @@ export type Config = {
 	onFlag: ((player: Player, reason: string, detail: string) -> ())?,
 }
 
-type State = { safe: CFrame, last: Vector3, time: number, graceUntil: number }
+type State = { safe: CFrame, last: Vector3, outside: Vector3, time: number, graceUntil: number }
 
 local config = {
 	interval = 0.25,
@@ -79,27 +82,41 @@ local function canPass(root: BasePart, part: BasePart): boolean
 	return ok and collidable == false
 end
 
-local function throughWall(player: Player, root: BasePart, from: Vector3, to: Vector3): BasePart?
+local MAX_PARTS = 8 -- parts looked at on one straight line
+
+--- Looks at every solid part between two positions. Returns the first one the line goes in and out of,
+--- and whether `to` is still inside one (a ray that starts inside a part does not hit it).
+local function crossed(player: Player, root: BasePart, from: Vector3, to: Vector3): (BasePart?, boolean)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character :: Instance }
-	local forward = workspace:Raycast(from, to - from, params)
-	if not forward or not forward.Instance:IsA("BasePart") then
-		return nil
+	local ignore: { Instance } = { player.Character :: Instance }
+	local inside = false
+	for _ = 1, MAX_PARTS do
+		params.FilterDescendantsInstances = ignore
+		local entry = workspace:Raycast(from, to - from, params)
+		if not entry then
+			break
+		end
+		local hit = entry.Instance
+		if hit:IsA("BasePart") and not canPass(root, hit) then
+			local only = RaycastParams.new()
+			only.FilterType = Enum.RaycastFilterType.Include
+			only.FilterDescendantsInstances = { hit }
+			local exit = workspace:Raycast(to, from - to, only)
+			if not exit then
+				inside = true
+			elseif (exit.Position - entry.Position).Magnitude >= config.minWallThickness then
+				return hit, false
+			end
+			-- anything thinner is a clipped corner
+		end
+		table.insert(ignore, hit)
 	end
-	local back = workspace:Raycast(to, from - to, params)
-	if not back or back.Instance ~= forward.Instance then
-		return nil
-	end
-	local part = forward.Instance :: BasePart
-	if canPass(root, part) then
-		return nil
-	end
-	return part
+	return nil, inside
 end
 
 local function reset(player: Player, root: BasePart, now: number)
-	states[player] = { safe = root.CFrame, last = root.Position, time = now, graceUntil = 0 }
+	states[player] = { safe = root.CFrame, last = root.Position, outside = root.Position, time = now, graceUntil = 0 }
 end
 
 --- Run one check for one player. `start` calls this for everyone; it is public for tests.
@@ -117,7 +134,7 @@ function MovementGuard.step(player: Player, now: number): string?
 	end
 	if now < state.graceUntil then
 		-- a server teleport is in progress: accept wherever the character is now
-		state.safe, state.last, state.time = root.CFrame, root.Position, now
+		state.safe, state.last, state.outside, state.time = root.CFrame, root.Position, root.Position, now
 		return nil
 	end
 	local dt = now - state.time
@@ -131,6 +148,7 @@ function MovementGuard.step(player: Player, now: number): string?
 	local allowedUp = config.maxRiseSpeed * dt + config.slack
 
 	local reason: string?, detail = nil, ""
+	local inside = false
 	if horizontal > allowedH then
 		reason = "speed"
 		detail = string.format("moved %.1f studs in %.2fs (limit %.1f)", horizontal, dt, allowedH)
@@ -138,7 +156,8 @@ function MovementGuard.step(player: Player, now: number): string?
 		reason = "fly"
 		detail = string.format("rose %.1f studs in %.2fs (limit %.1f)", delta.Y, dt, allowedUp)
 	elseif config.noclip then
-		local wall = throughWall(player, root, state.last, pos)
+		local wall
+		wall, inside = crossed(player, root, state.outside, pos)
 		if wall then
 			reason = "noclip"
 			detail = "went through " .. wall:GetFullName()
@@ -149,15 +168,19 @@ function MovementGuard.step(player: Player, now: number): string?
 		root.CFrame = state.safe
 		root.AssemblyLinearVelocity = Vector3.zero
 		state.last = state.safe.Position
+		state.outside = state.safe.Position
 		state.time = now
 		if config.onFlag then
 			task.spawn(config.onFlag, player, reason, detail)
 		end
 		return reason
 	end
-	state.safe = root.CFrame
 	state.last = pos
 	state.time = now
+	if not inside then
+		state.safe = root.CFrame
+		state.outside = pos
+	end
 	return nil
 end
 

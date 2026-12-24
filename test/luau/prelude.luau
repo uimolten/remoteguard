@@ -179,19 +179,19 @@ function TextService:FilterStringAsync(text, userId)
 end
 
 -- Raycasts against axis-aligned walls along X: walls = { { part = <Part>, minX = 10, maxX = 11 } }
-walls = {}
-Enum = { RaycastFilterType = { Exclude = "Exclude" } }
+walls = {} -- like Roblox, a ray that starts inside a wall does not hit it
+Enum = { RaycastFilterType = { Exclude = "Exclude", Include = "Include" } }
 RaycastParams = { new = function() return {} end }
-function InstanceMeta:Raycast(origin, direction)
+function InstanceMeta:Raycast(origin, direction, params)
 	local x0, x1 = origin.X, origin.X + direction.X
 	local best, bestT = nil, math.huge
 	for _, w in walls do
+		local listed = params ~= nil and table.find(params.FilterDescendantsInstances or {}, w.part) ~= nil
+		if listed ~= (params ~= nil and params.FilterType == "Include") then continue end
 		local face = if direction.X >= 0 then w.minX else w.maxX
 		if direction.X ~= 0 and (face - x0) / direction.X >= 0 and (face - x0) / direction.X <= 1 then
 			local t = (face - x0) / direction.X
 			if t < bestT then best, bestT = w, t end
-		elseif x0 > w.minX and x0 < w.maxX and x1 > w.minX and x1 < w.maxX then
-			best, bestT = w, 0
 		end
 	end
 	if not best then return nil end

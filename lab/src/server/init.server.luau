@@ -3,7 +3,7 @@
 	RemoteGuard exploit lab (server side).
 
 	Open this place in Roblox Studio and press Play (F5). It plants vulnerable remotes next to fixed ones, attacks both
-	from the client the way an exploiter would, and prints a summary in the Output window after about a minute.
+	from the client the way an exploiter would, and prints a summary in the Output window after about two minutes.
 
 	Studio playtests only: it refuses to run anywhere else. It saves nothing and uses no DataStores.
 ]]
@@ -259,6 +259,14 @@ wall.Size = Vector3.new(60, 30, 2)
 wall.Position = Vector3.new(0, 15, 40)
 wall.Parent = workspace
 
+-- a pillar to walk around
+local pillar = Instance.new("Part")
+pillar.Name = "LabPillar"
+pillar.Anchored = true
+pillar.Size = Vector3.new(3, 30, 3)
+pillar.Position = Vector3.new(20, 15, 0)
+pillar.Parent = workspace
+
 folder.Parent = ReplicatedStorage
 
 ---------------------------------------------------------------- the run
@@ -299,7 +307,7 @@ local function guarded(name: string, fn: () -> ())
 end
 
 local function run(player: Player)
-	print("[lab] RemoteGuard lab started. Leave the game alone for about a minute.")
+	print("[lab] RemoteGuard lab started. Leave the game alone for about two minutes.")
 	goHome(player)
 	if runClient(player, "ready") then
 		report("ERROR", "setup", "the lab client did not start")
@@ -346,23 +354,49 @@ local function run(player: Player)
 		end)
 	end)
 
+	guarded("setup", function()
+		local root = rootOf(player) :: BasePart
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { player.Character :: Instance }
+		local floor = workspace:Raycast(root.Position, Vector3.new(0, -100, 0), params)
+		local hum = (player.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
+		report("SETUP", "character", string.format("%s, hip height %.1f, stands %.1f studs above %s", hum.RigType.Name, hum.HipHeight, if floor then floor.Distance else -1, if floor then floor.Instance.Name else "nothing"))
+	end)
+
+	-- each far test has a near one: if the near one does nothing either, the far one proves nothing
 	guarded("sword Touched", function()
-		local sword = makeSword()
-		sword.Parent = player:WaitForChild("Backpack")
-		local note = runClient(player, "Sword", dummy)
-		task.wait(0.5)
-		report("OBSERVED", "Touched on a held tool", string.format("%d touch(es) of a target 150 studs away reached the server%s", touchHits, if note then " (" .. note .. ")" else ""))
-		sword:Destroy()
-		goHome(player)
+		local home = dummy:GetPivot()
+		for _, where in { "6 studs away (control)", "150 studs away" } do
+			local root = rootOf(player) :: BasePart
+			dummy:PivotTo(if where == "150 studs away" then home else CFrame.new(root.Position + Vector3.new(6, 0, 0)))
+			touchHits = 0
+			local sword = makeSword()
+			sword.Parent = player:WaitForChild("Backpack")
+			local note = runClient(player, "Sword", dummy)
+			task.wait(0.5)
+			report("OBSERVED", "Touched on a held tool, handle made huge by the client", string.format("target %s: %d touch(es) reached the server%s", where, touchHits, if note then " (" .. note .. ")" else ""))
+			sword:Destroy()
+			goHome(player)
+		end
+		dummy:PivotTo(home)
 	end)
 
 	guarded("prompt", function()
-		local note = runClient(player, "Prompt", prompt)
-		task.wait(0.5)
-		report("OBSERVED", "ProximityPrompt from 150 studs (hold time 1 s, held 0.1 s)", string.format(
-			"server saw HoldBegan %d, HoldEnded %d, Triggered %d%s",
-			promptEvents.PromptButtonHoldBegan, promptEvents.PromptButtonHoldEnded, promptEvents.Triggered, if note then " (" .. note .. ")" else ""
-		))
+		local far = promptPart.Position
+		for _, where in { "5 studs away (control)", "150 studs away" } do
+			local root = rootOf(player) :: BasePart
+			promptPart.Position = if where == "150 studs away" then far else root.Position + Vector3.new(5, 0, 0)
+			for name in promptEvents do
+				promptEvents[name] = 0
+			end
+			task.wait(1)
+			local note = runClient(player, "Prompt", prompt)
+			task.wait(0.5)
+			report("OBSERVED", "ProximityPrompt (hold time 1 s, held 0.1 s by the client)", string.format(
+				"%s: server saw HoldBegan %d, HoldEnded %d, Triggered %d%s", where,
+				promptEvents.PromptButtonHoldBegan, promptEvents.PromptButtonHoldEnded, promptEvents.Triggered, if note then " (" .. note .. ")" else ""
+			))
+		end
 	end)
 
 	guarded("WalkSpeed", function()
@@ -394,6 +428,14 @@ local function run(player: Player)
 
 	-- MovementGuard: honest play first (must not be set back), then cheats (must be)
 	guarded("MovementGuard", function()
+		do
+			local note = runClient(player, "Noclip")
+			task.wait(1)
+			local root = rootOf(player)
+			local z = if root then root.Position.Z else 0
+			report(if note then "ERROR" elseif z > 41 then "EXPLOIT" else "NO-HIT", "client walks through a wall, MovementGuard off", string.format("wall at Z 39 to 41, ended at Z %.1f%s", z, if note then " (" .. note .. ")" else ""))
+			goHome(player)
+		end
 		local flags: { string } = {}
 		MovementGuard.start({
 			onFlag = function(_, reason, detail)
@@ -417,12 +459,15 @@ local function run(player: Player)
 		step("Walk", "walking and jumping for 6 s", false, anywhere)
 		step("Teleport", "client teleports 200 studs", true, function(p) return p.Magnitude < 100 end)
 		step("Fly", "client rises 150 studs in 1 s", true, function(p) return p.Y < 60 end)
-		step("Noclip", "client moves through a wall in small steps", true, function(p) return p.Z < 40 end)
+		step("Push", "pushing against a wall and sliding along it", false, anywhere)
+		step("Pillar", "walking tightly around a pillar twice", false, anywhere)
+		step("Noclip", "client walks through a wall", true, function(p) return p.Z < 41 end)
+		step("SlowNoclip", "client walks through a wall and waits inside it", true, function(p) return p.Z < 41 end)
 		step("SpeedHack", "client runs at WalkSpeed 100 for 2 s", true, function(p) return p.Magnitude < 150 end)
 	end)
 
 	print("\n========== RemoteGuard lab results: copy from here ==========")
-	print("lab 1, " .. #results .. " lines\n" .. table.concat(results, "\n"))
+	print("lab 2, " .. #results .. " lines\n" .. table.concat(results, "\n"))
 	print("========== copy to here ==========")
 end
 

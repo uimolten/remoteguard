@@ -169,7 +169,7 @@ Every tool returns findings in one format. This is from `remoteguard-mcp scan ex
 - **SafeText**: `SafeText.forBroadcast(text, player, maxLength)` and `SafeText.forUser(...)`. They check the type and length, run `TextService:FilterStringAsync` and `GetNonChatStringFor...Async` in a `pcall`, and return `nil` (show nothing) when anything fails.
 - **MovementGuard**: server-side movement checks. Every 0.25 s it compares each character's horizontal movement with its server-side `WalkSpeed`, checks upward speed, and raycasts between the last and current positions for walls the character could not have walked through (anchored, collidable, thick enough, in a collision group that collides with the character's). A flagged player is put back at their last good position; it never kicks. Call `MovementGuard.allowTeleport(player)` before your own server teleports. Seated and dead players are skipped.
 
-The modules are tested in the Luau CLI against mocks (`test/modules.test.ts`). `RemoteValidator` rejects every invalid payload that `generate_attacks` produces for the eval's vulnerable fixtures. **None of them has been run inside a real Roblox server yet.** MovementGuard in particular is only tested against a mock world of axis-aligned walls. Its thresholds (speed multiplier, slack, rise speed, wall thickness) are guesses that will need tuning per game, and it doesn't know about your own speed boosts, launch pads or vehicles unless you call `allowTeleport` or raise its limits.
+The modules are tested in the Luau CLI against mocks (`test/modules.test.ts`). `RemoteValidator` rejects every invalid payload that `generate_attacks` produces for the eval's vulnerable fixtures. In one Studio playtest of [`lab/`](lab), the remotes fixed with `RemoteValidator` and `RateLimiter` blocked every attack that worked on the unfixed ones, `SafeText` worked with the real TextService, and MovementGuard set back teleporting, flying and speed hacks while leaving normal walking and jumping alone. **Its wall check has only been tested against a mock world of axis-aligned walls**: the first lab run did not test it properly, and it was changed afterwards. `SafeDataStore` has not been run in Studio. The thresholds (speed multiplier, slack, rise speed, wall thickness) are guesses that will need tuning per game, and it doesn't know about your own speed boosts, launch pads or vehicles unless you call `allowTeleport` or raise its limits.
 
 ## CLI and CI
 
@@ -325,7 +325,21 @@ The v0.2.0 checker re-scores the same recording:
 
 This is up from 15/21 in v0.1.0. The only checker change is that material counts (wood, stone, ore) now count as currency, which confirms `h04`. That change was made after seeing the miss.
 
-**No playtest has been run for anything new in v0.2.0, v0.3.0 or v0.4.0**, because the sessions that built them had no Studio. That covers the new remote fixtures, the Knit, wrapper, ByteNet, UnreliableRemoteEvent and receipt support, the text, teleport, HTTP and client-trust checks, the SafeText and MovementGuard modules, the patched handlers, `replay_attacks` and `prove_fix`, and the timing checks. The secure templates, the security modules and the replay logic are tested in the Luau command line and unit tests, not in Studio. A place for testing them in Studio is in [`lab/`](lab): open `RemoteGuardLab.rbxlx`, press Play, wait about a minute and read the Output window. Their static results are above; their dynamic results are still to come.
+**The generated attacks have not been run in a playtest for anything new in v0.2.0, v0.3.0 or v0.4.0.** That covers the new remote fixtures, the Knit, wrapper, ByteNet, UnreliableRemoteEvent and receipt support, the text, teleport, HTTP and client-trust checks, the patched handlers, `replay_attacks` and `prove_fix`. The secure templates and the replay logic are tested in the Luau command line and unit tests, not in Studio.
+
+What has been run in Studio is the lab in [`lab/`](lab): hand-written vulnerable remotes next to fixed ones, attacked from the client. Open `RemoteGuardLab.rbxlx`, press Play, wait about two minutes and read the Output window. In the run on 2026-12-24, all 7 attacks worked on the vulnerable version and failed on the fixed one:
+
+| Attack | Vulnerable version | Fixed version |
+|---|---|---|
+| Price sent by the client | 100 → 1,000,100 coins | 100 |
+| NaN past a range check | 100 → NaN coins | 100 |
+| 10 purchases at once while the script waits, money for 1 | 10 items, -900 coins | 1 item, 0 coins |
+| One-time reward with a late flag, 10 calls at once | 100 → 600 coins | 150 (paid once) |
+| Stat name chosen by the client | 1 free win | 0 |
+| 100 calls in one frame | 100 → 200 coins | 105 |
+| Hit a target 150 studs away | 20 damage | 0 |
+
+These remotes were written for the lab, so this shows that the attacks and the fixes are real, not how often RemoteGuard finds such bugs.
 
 The playtest only sees state changes, so it confirms fewer bugs than the static audit and never invents one. Of the 5 misses, 4 change nothing a solo playtest can observe:
 

@@ -179,6 +179,26 @@ moveTo(8, 5, 0)
 check("walking through a wall is set back", step(0.25) == "noclip")
 settle()
 check("noclip setback stays on the near side", root.Position.X == 5)
+moveTo(6.5, 5, 0)
+check("a check that lands inside the wall waits", step(0.25) == nil)
+moveTo(6.8, 5, 0)
+step(0.25)
+moveTo(9, 5, 0)
+check("walking through slowly is set back on the way out", step(0.25) == "noclip")
+settle()
+check("and lands on the near side", root.Position.X == 5)
+moveTo(6.5, 5, 0) step(0.25)
+moveTo(5, 5, 0)
+check("coming back out the same side is fine", step(0.25) == nil)
+local second = newInstance("Part", "Plaster", workspace, { Anchored = true, CanCollide = true, Size = Vector3.new(1, 10, 10), CollisionGroup = "Default" })
+walls = { { part = wall, minX = 6, maxX = 7 }, { part = second, minX = 7, maxX = 8 } }
+moveTo(9, 5, 0)
+check("a wall made of two layers is set back", step(0.25) == "noclip")
+settle()
+walls = { { part = wall, minX = 6, maxX = 6.2 } }
+moveTo(8, 5, 0)
+check("clipping a corner is fine", step(0.25) == nil)
+walls = {} moveTo(5, 5, 0) step(0.25)
 local door = newInstance("Part", "VIPDoor", workspace, { Anchored = true, CanCollide = true, Size = Vector3.new(1, 10, 10), CollisionGroup = "VIPDoor" })
 walls = { { part = door, minX = 6, maxX = 7 } }
 root.CollisionGroup = "VIP"
@@ -196,6 +216,6 @@ check("seated players (vehicles) are skipped", step(0.25) == nil)
 hum.Sit = false
 `);
     expect(r.out).not.toMatch(/FAIL/);
-    expect(r.passed).toBe(12);
+    expect(r.passed).toBe(18);
   });
 });

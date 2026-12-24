@@ -27,6 +27,38 @@ remotes:WaitForChild("Ask").OnClientInvoke = function()
 	task.wait(1e6)
 end
 
+-- walks through the wall at Z = 40 at about 14 studs a second (slower than walking), with collisions turned off the way
+-- noclip scripts do it: before every physics step. `pause` waits that long inside the wall.
+local function noclip(pause: number)
+	local _, root = parts()
+	local char = root.Parent :: Model
+	local c = RunService.Stepped:Connect(function()
+		for _, p in char:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+			end
+		end
+	end)
+	local waited = false
+	local height = root.Position.Y
+	for _ = 1, 125 do
+		local z = root.Position.Z + 0.47
+		root.CFrame = CFrame.new(0, height, z)
+		root.AssemblyLinearVelocity = Vector3.zero
+		if pause > 0 and not waited and z >= 39.8 and z <= 40.6 then
+			waited = true
+			local untilT = os.clock() + pause
+			while os.clock() < untilT do
+				root.CFrame = CFrame.new(0, height, 40)
+				root.AssemblyLinearVelocity = Vector3.zero
+				task.wait()
+			end
+		end
+		task.wait(1 / 30)
+	end
+	c:Disconnect()
+end
+
 local ATTACKS: { [string]: (...any) -> () } = {
 	ready = function() end,
 	BuyPrice = function(name) burst(name, 1, -1000000) end,
@@ -43,7 +75,7 @@ local ATTACKS: { [string]: (...any) -> () } = {
 		task.wait(0.5)
 		-- the classic reach cheat: a giant handle, on this client only
 		local handle = tool:WaitForChild("Handle")
-		handle.Size = Vector3.new(1, 1, 400)
+		handle.Size = Vector3.new(400, 4, 400)
 		local hum2, root = parts()
 		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(dummy:GetPivot().Position.X, root.Position.Y, dummy:GetPivot().Position.Z))
 		task.wait(1)
@@ -86,11 +118,35 @@ local ATTACKS: { [string]: (...any) -> () } = {
 		end
 	end,
 	Noclip = function()
-		local _, root = parts()
-		-- about 14 studs a second, slower than walking, straight through the wall at Z = 40
-		for _ = 1, 110 do
-			root.CFrame = CFrame.new(root.Position + Vector3.new(0, 0, 0.47))
-			task.wait(1 / 30)
+		noclip(0)
+	end,
+	SlowNoclip = function()
+		noclip(1.2)
+	end,
+	-- honest play: push against the wall, then slide along it
+	Push = function()
+		local hum, root = parts()
+		hum:MoveTo(Vector3.new(0, root.Position.Y, 60))
+		task.wait(3.5)
+		hum:MoveTo(Vector3.new(12, root.Position.Y, 60))
+		task.wait(1.5)
+	end,
+	-- honest play: walk tightly around a pillar twice
+	Pillar = function()
+		local hum, root = parts()
+		local deadline = os.clock() + 12
+		for _ = 1, 2 do
+			for _, p in { { 17, -3 }, { 23, -3 }, { 23, 3 }, { 17, 3 } } do
+				hum:MoveTo(Vector3.new(p[1], root.Position.Y, p[2]))
+				local arrived = false
+				local c = hum.MoveToFinished:Once(function()
+					arrived = true
+				end)
+				while not arrived and os.clock() < deadline do
+					task.wait()
+				end
+				c:Disconnect()
+			end
 		end
 	end,
 	SpeedHack = function()
