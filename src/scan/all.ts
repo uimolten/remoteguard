@@ -1,6 +1,8 @@
 import { auditSource } from "../audit/audit.js";
 import { auditInteractions } from "../audit/interactions.js";
+import { type ProjectConfig, withConfig } from "../config.js";
 import type { ModuleSource } from "../luau/handlers.js";
+import { applyIgnores, type Ignored } from "../suppress.js";
 import type { Finding } from "../types.js";
 import { scanBackdoors } from "./backdoor.js";
 import { scanClientTrust } from "./clienttrust.js";
@@ -13,6 +15,8 @@ export const CHECKS = ["remotes", "backdoors", "exposure", "datastore", "distanc
 export type Check = (typeof CHECKS)[number];
 
 export interface AuditScriptsResult extends ScanResult {
+  /** Findings the project chose to accept (ignore comments, remoteguard.json), with the reason given. */
+  ignored: Ignored[];
   handlers: { path: string; remote: string; kind: string; via: string; line: number }[];
 }
 
@@ -27,7 +31,11 @@ export function parseInventory(json: string): ScriptInput[] {
 }
 
 /** Every check over a set of scripts: what "check my game" runs. */
-export function auditScripts(scripts: ScriptInput[], checks: readonly Check[] = CHECKS): AuditScriptsResult {
+export function auditScripts(scripts: ScriptInput[], checks: readonly Check[] = CHECKS, config: ProjectConfig = {}): AuditScriptsResult {
+  return withConfig(config, () => runChecks(scripts, checks, config));
+}
+
+function runChecks(scripts: ScriptInput[], checks: readonly Check[], config: ProjectConfig): AuditScriptsResult {
   const on = new Set(checks);
   const findings: Finding[] = [];
   const handlers: AuditScriptsResult["handlers"] = [];
@@ -37,11 +45,11 @@ export function auditScripts(scripts: ScriptInput[], checks: readonly Check[] = 
     if (!s.source || clientOnly(s) || isLibrary(s.path)) continue;
     if (on.has("remotes") || on.has("distance")) {
       const r = auditSource(s.source, s.path, modules.filter((m) => m.file !== s.path));
-        for (const h of r.handlers) handlers.push({ path: h.file ?? s.path, remote: h.remote, kind: h.kind, via: h.via, line: h.startLine });
-        for (const f of r.findings) {
-          const isDistance = f.rule === "MISSING_DISTANCE_CHECK";
-          if ((isDistance && on.has("distance")) || (!isDistance && on.has("remotes"))) findings.push(f);
-        }
+      for (const h of r.handlers) handlers.push({ path: h.file ?? s.path, remote: h.remote, kind: h.kind, via: h.via, line: h.startLine });
+      for (const f of r.findings) {
+        const isDistance = f.rule === "MISSING_DISTANCE_CHECK";
+        if ((isDistance && on.has("distance")) || (!isDistance && on.has("remotes"))) findings.push(f);
+      }
     }
     if (on.has("distance")) findings.push(...auditInteractions(s.source, s.path));
   }
@@ -73,5 +81,6 @@ export function auditScripts(scripts: ScriptInput[], checks: readonly Check[] = 
     return true;
   });
   // a handler found in a module can be reported once per script that wires it: keep one
-  return { ...finish(unique, scripts.length), handlers };
+  const { findings: kept, ignored } = applyIgnores(unique, new Map(scripts.map((s) => [s.path, s.source])), config);
+  return { ...finish(kept, scripts.length), handlers, ignored };
 }

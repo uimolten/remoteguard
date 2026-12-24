@@ -6,7 +6,7 @@ import { sortFindings } from "./types.js";
 
 /** The one finding shape every RemoteGuard tool returns. */
 export interface StandardFinding {
-  /** Stable id: RG-<rule>-<6 hex of path/line/param>, so the same issue keeps its id across runs. */
+  /** Stable id: RG-<rule>-<6 hex>. Built from the rule, place and code, not the line number, so edits elsewhere don't change it. */
   id: string;
   severity: Severity;
   category: Category;
@@ -127,8 +127,21 @@ export function categoryOf(rule: string): Category {
 }
 
 function stableId(f: Finding, path: string): string {
-  const h = createHash("sha1").update(`${f.rule}|${path}|${f.file ?? ""}|${f.param ?? ""}|${f.line ?? ""}|${f.source ?? ""}|${f.attack?.id ?? ""}`).digest("hex").slice(0, 6);
+  // static: the code itself; playtest: the attack (its evidence holds live values)
+  const what = f.source === "dynamic" ? `dynamic|${f.attack?.id ?? ""}` : (f.evidence ?? "").replace(/\s+/g, "");
+  const h = createHash("sha1").update(`${f.rule}|${path}|${f.file ?? ""}|${f.param ?? ""}|${what}`).digest("hex").slice(0, 6);
   return `RG-${f.rule}-${h}`;
+}
+
+/** The same code twice in one script gets -2, -3, ... in line order. */
+function numberRepeats(list: StandardFinding[]): StandardFinding[] {
+  const seen = new Map<string, number>();
+  for (const f of [...list].sort((a, b) => (a.line ?? 0) - (b.line ?? 0))) {
+    const n = (seen.get(f.id) ?? 0) + 1;
+    seen.set(f.id, n);
+    if (n > 1) f.id += `-${n}`;
+  }
+  return list;
 }
 
 /** Dynamic (playtest) findings carry the static rule they confirm in `attack`/`rule`; keep their rule as-is. */
@@ -163,13 +176,14 @@ export function toStandard(f: Finding, opts: { compact?: boolean } = {}): Standa
 
 export function standardize(findings: Finding[], opts: { compact?: boolean; min_severity?: Severity; limit?: number } = {}) {
   const rank: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
-  const kept = sortFindings(findings).filter((f) => !opts.min_severity || rank[f.severity] >= rank[opts.min_severity]);
+  // ids are given over the whole list, so filters never change them
+  const kept = numberRepeats(sortFindings(findings).map((f) => toStandard(f, opts))).filter((f) => !opts.min_severity || rank[f.severity] >= rank[opts.min_severity]);
   const limited = opts.limit ? kept.slice(0, opts.limit) : kept;
   const summary: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
   for (const f of findings) summary[f.severity]++;
   return {
     summary,
-    findings: limited.map((f) => toStandard(f, opts)),
+    findings: limited,
     ...(limited.length < kept.length ? { truncated: kept.length - limited.length } : {}),
     ...(kept.length < findings.length ? { hidden_below_min_severity: findings.length - kept.length } : {}),
   };
@@ -178,7 +192,7 @@ export function standardize(findings: Finding[], opts: { compact?: boolean; min_
 /** Accepts standard or legacy findings (e.g. passed back into write_report) and returns legacy ones. */
 export function fromAny(f: Partial<StandardFinding> & Partial<Finding>): Finding {
   return {
-    rule: f.rule ?? (f.id ? f.id.replace(/^RG-/, "").replace(/-[0-9a-f]{6}$/, "") : "UNKNOWN"),
+    rule: f.rule ?? (f.id ? f.id.replace(/^RG-/, "").replace(/-[0-9a-f]{6}(?:-\d+)?$/, "") : "UNKNOWN"),
     severity: f.severity ?? "info",
     title: f.title ?? "",
     detail: f.detail ?? "",

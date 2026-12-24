@@ -10,6 +10,8 @@ export interface ScriptInput {
   /** Script | LocalScript | ModuleScript. Guessed from the path when missing. */
   class?: string;
   run_context?: string;
+  /** File on disk, when scanned from a folder. */
+  disk?: string;
   /** Number of ancestors (from the inventory). */
   depth?: number;
   /** Number of Model/Tool/Accessory ancestors (from the inventory). */

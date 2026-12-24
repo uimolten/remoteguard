@@ -44,6 +44,10 @@ export interface AttackCase {
   targets: string;
   /** Copy-pasteable client Luau reproducing just this attack. */
   fire_luau?: string;
+  remote_path?: string;
+  remote_kind?: "RemoteEvent" | "RemoteFunction" | "UnreliableRemoteEvent";
+  /** Seconds to wait before measuring, when longer than the default (handlers that wait before acting). */
+  settle?: number;
 }
 
 export interface GenerateOptions {
@@ -163,6 +167,14 @@ function payloads(kind: Kind): { category: AttackCategory; expr: string; descrip
   return p;
 }
 
+/** Longest wait in the handler: a burst has to be measured after the waiting calls have finished. */
+function waitTime(body: string): number {
+  let t = 0;
+  for (const m of body.matchAll(/\b(?:task\.)?wait\s*\(\s*([\d.]*)\s*\)/g)) t = Math.max(t, Number(m[1]) || 0.05);
+  if (/:\s*(?!WaitForChild)\w+Async\s*\(|\.\s*\w+Async\b/.test(body)) t = Math.max(t, 1);
+  return t ? Math.min(5, Math.round((t + 0.6) * 100) / 100) : 0;
+}
+
 export function generateAttacks(remoteName: string, handlerCode: string, opts: GenerateOptions = {}): GeneratedAttacks {
   const extracted = extractHandlers(handlerCode ?? "");
   const [h] = selectHandlers(extracted, remoteName);
@@ -249,14 +261,18 @@ export function generateAttacks(remoteName: string, handlerCode: string, opts: G
   const limited = opts.max_attacks ? [attacks[0], ...attacks.slice(1, -1).slice(0, Math.max(0, opts.max_attacks - 2)), attacks[attacks.length - 1]] : attacks;
 
   const remote_path = opts.remote_path ?? remoteName;
+  const settle = opts.settle_seconds ?? 0.35;
+  const slow = h && opts.settle_seconds === undefined ? waitTime(h.maskedBody) : 0;
   for (const a of limited) {
     const call = remote_kind === "RemoteFunction" ? "InvokeServer" : "FireServer";
     const target = remote_path.includes(".") ? remote_path.replace(/^(\w+)/, (m) => (m === "workspace" || m === "Workspace" ? "workspace" : `game:GetService("${m}")`)) : `--[[ path to ]] ${remote_path}`;
+    a.remote_path = remote_path;
+    a.remote_kind = remote_kind;
+    if (slow > settle && (a.category === "baseline" || a.category === "spam_burst")) a.settle = slow;
     a.fire_luau = a.count > 1
       ? `for _ = 1, ${a.count} do ${target}:${call}(${a.args.join(", ")}) end`
       : `${target}:${call}(${a.args.join(", ")})`;
   }
-  const settle = opts.settle_seconds ?? 0.35;
   return {
     remote_name: remoteName,
     remote_path,

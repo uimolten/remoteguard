@@ -1,3 +1,4 @@
+import { validatorCall } from "../config.js";
 import { escapeRe, matchParen } from "../luau/lex.js";
 import { splitArgs } from "../luau/resolve.js";
 
@@ -295,6 +296,9 @@ export function analyzeParam(
   for (const vm of body.matchAll(new RegExp(`\\b(?:RemoteValidator|Validator)\\s*\\.\\s*(\\w+)\\s*\\(\\s*${ID}`, "g"))) rvMethods.add(vm[1]);
   // SafeText.forBroadcast/forUser type-check, length-check and filter the text
   if (new RegExp(`\\bSafeText\\s*\\.\\s*for\\w+\\s*\\(\\s*${ID}`).test(body)) rvMethods.add("string");
+  // the project's own validators (remoteguard.json): trusted to check type, range and length
+  const own = validatorCall();
+  if (own && new RegExp(`(?<![\\w.:])(?:${own})\\s*\\([^)\\n]*?${ID}`).test(body)) for (const m of ["number", "string", "array", "instance"]) rvMethods.add(m);
   const rv = (...names: string[]) => names.some((n) => rvMethods.has(n));
   const rvWhitelisted = rv("oneOf");
   const typeChecked = typeofCheck || boolCompare || isA || validatorLib || coerced || whitelisted || rvWhitelisted || getPlayerFrom || !!delegated || rvMethods.size > 0;

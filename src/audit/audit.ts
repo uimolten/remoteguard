@@ -1,3 +1,4 @@
+import { limiterCall } from "../config.js";
 import { escapeRe } from "../luau/lex.js";
 import { extractHandlers, remoteLeaf, selectHandlers, type Handler, type ModuleSource } from "../luau/handlers.js";
 import { withImpact } from "./impact.js";
@@ -46,6 +47,8 @@ function limits(body: string): boolean {
 }
 
 function rateLimitEvidence(body: string, whole: string, player = "player", callees: string[] = []): { per: boolean; weak: boolean } {
+  const own = limiterCall();
+  if (own && new RegExp(`(?<![\\w.:])(?:${own})\\s*\\(`).test(body)) return { per: true, weak: false };
   if (limits(body)) return { per: true, weak: false };
   if (/\b\w*[Ll]imit\w*\s*:\s*(?:allow|check|consume|try)\w*\s*\(/.test(body)) return { per: true, weak: false };
   // a once-per-player guard: `if claimed[player.UserId] then return end` ... `claimed[player.UserId] = true`
