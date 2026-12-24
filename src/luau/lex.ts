@@ -35,7 +35,8 @@ let cachedChars = 0;
 export function lex(src: string): Lexed {
   const hit = cache.get(src);
   if (hit) return hit;
-  const out = lexSource(src);
+  // Windows line endings: `.` and `$` in a RegExp treat \r as a line break of its own. A space keeps every offset.
+  const out = lexSource(src.replace(/\r\n/g, " \n"));
   if (cachedChars + src.length > 40_000_000) {
     cache.clear();
     cachedChars = 0;
