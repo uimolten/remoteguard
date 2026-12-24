@@ -66,7 +66,7 @@ export function impactFor(f: Finding): string {
     case "SHARED_DEFAULT_TABLE":
       return "New players share one save table: when one earns or spends coins, it happens to all of them.";
     case "TOOL_TOUCH_DAMAGE":
-      return "An exploiter could hit players from across the map with your weapon (reach or kill aura).";
+      return "An exploiter could hit players your weapon should not reach, or everyone nearby at once (reach, kill aura).";
     case "DS_LOAD_FAIL_SAVES_DEFAULTS":
       return "No exploiter needed: the next Roblox DataStore outage could wipe the progress of everyone who joins during it.";
     case "DS_UPDATE_IGNORES_OLD":
@@ -86,6 +86,7 @@ export function impactFor(f: Finding): string {
     case "MISSING_DISTANCE_CHECK":
       return `An exploiter could ${/damag|hit/i.test(f.detail) ? "hit or kill players anywhere on the map (a \"kill aura\")" : "use this from across the map"} by passing a far-away ${P(f)}.`;
     case "INTERACTION_NO_DISTANCE_CHECK":
+      if (/\(Triggered\)/.test(f.title)) return "An exploiter who is close enough could skip the hold time and take this instantly, over and over.";
       return "An exploiter could trigger this from anywhere on the map (no need to walk to it), for example to farm a reward or hit things far away.";
     case "BACKDOOR_REQUIRE_ASSET_ID":
     case "BACKDOOR_LOADSTRING":

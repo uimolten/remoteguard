@@ -169,7 +169,7 @@ Every tool returns findings in one format. This is from `remoteguard-mcp scan ex
 - **SafeText**: `SafeText.forBroadcast(text, player, maxLength)` and `SafeText.forUser(...)`. They check the type and length, run `TextService:FilterStringAsync` and `GetNonChatStringFor...Async` in a `pcall`, and return `nil` (show nothing) when anything fails.
 - **MovementGuard**: server-side movement checks. Every 0.25 s it compares each character's horizontal movement with its server-side `WalkSpeed`, checks upward speed, and raycasts between the last and current positions for walls the character could not have walked through (anchored, collidable, thick enough, in a collision group that collides with the character's). A flagged player is put back at their last good position; it never kicks. Call `MovementGuard.allowTeleport(player)` before your own server teleports. Seated and dead players are skipped.
 
-The modules are tested in the Luau CLI against mocks (`test/modules.test.ts`). `RemoteValidator` rejects every invalid payload that `generate_attacks` produces for the eval's vulnerable fixtures. In one Studio playtest of [`lab/`](lab), the remotes fixed with `RemoteValidator` and `RateLimiter` blocked every attack that worked on the unfixed ones, `SafeText` worked with the real TextService, and MovementGuard set back teleporting, flying and speed hacks while leaving normal walking and jumping alone. **Its wall check has only been tested against a mock world of axis-aligned walls**: the first lab run did not test it properly, and it was changed afterwards. `SafeDataStore` has not been run in Studio. The thresholds (speed multiplier, slack, rise speed, wall thickness) are guesses that will need tuning per game, and it doesn't know about your own speed boosts, launch pads or vehicles unless you call `allowTeleport` or raise its limits.
+The modules are tested in the Luau CLI against mocks (`test/modules.test.ts`). `RemoteValidator` rejects every invalid payload that `generate_attacks` produces for the eval's vulnerable fixtures. In one Studio playtest of [`lab/`](lab), the remotes fixed with `RemoteValidator` and `RateLimiter` blocked every attack that worked on the unfixed ones, `SafeText` worked with the real TextService, and MovementGuard set back teleporting, flying, speed hacks and walking through a wall (at once, and with a pause inside it), while leaving walking, jumping, pushing against a wall and circling a pillar alone. That is one character in an empty place with no lag, not a busy game. `SafeDataStore` has not been run in Studio. The thresholds (speed multiplier, slack, rise speed, wall thickness) are guesses that will need tuning per game, and it doesn't know about your own speed boosts, launch pads or vehicles unless you call `allowTeleport` or raise its limits.
 
 ## CLI and CI
 
@@ -338,6 +338,12 @@ What has been run in Studio is the lab in [`lab/`](lab): hand-written vulnerable
 | Stat name chosen by the client | 1 free win | 0 |
 | 100 calls in one frame | 100 → 200 coins | 105 |
 | Hit a target 150 studs away | 20 damage | 0 |
+
+The same run also showed how Roblox itself behaves:
+
+- **ProximityPrompt hold time is not enforced.** A client set `HoldDuration` to 0 on its own copy and triggered a 1-second prompt after 0.1 seconds, from 5 studs away. From 150 studs, `Triggered` did not reach the server.
+- **A sword handle made 400 studs wide on the client** hit a target 6 studs away but not one at 150 studs. Other ways of faking touches need an exploit tool and were not tested.
+- `WalkSpeed` changed by the client stays 16 on the server, and `InvokeClient` to a client that never answers was still waiting after 5 seconds.
 
 These remotes were written for the lab, so this shows that the attacks and the fixes are real, not how often RemoteGuard finds such bugs.
 

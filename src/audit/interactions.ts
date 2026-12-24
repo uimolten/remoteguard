@@ -50,7 +50,7 @@ export function auditInteractions(code: string, path?: string): Finding[] {
         rule: "TOOL_TOUCH_DAMAGE",
         severity: "medium",
         title: "Weapon damage trusts Touched",
-        detail: "The player holding a tool controls its physics, so an exploiter can make the handle huge on their own client, or report touches that never happened, and hit people from far away (reach, kill aura).",
+        detail: "The player holding a tool controls its physics, so an exploiter can make the handle huge on their own client, or report touches that never happened, and hit people the weapon should not reach (reach, kill aura).",
         remote, file: path, line, evidence,
         fix: "On each hit, check on the server that the weapon was swung in the last moment (Activated), that the attacker's and target's root parts are within real sword reach, that both are alive, and that this target wasn't already hit by this swing. `RemoteValidator.canTarget(character, player, MAX_REACH)` covers the target checks.",
         source: "static",
@@ -72,7 +72,7 @@ export function auditInteractions(code: string, path?: string): Finding[] {
       detail: touch
         ? "Exploit tools can fire Touched for any part from anywhere on the map (and clients control their own character's physics), so a Touched handler that gives rewards or deals damage needs its own distance or position check on the server."
         : engineChecked
-          ? "Roblox checks the distance for Triggered, but not that the prompt was enabled, that it was held long enough, or that the player is alive. If the prompt's part is unanchored, a player can also move it to themselves. For anything valuable, check those on the server."
+          ? "Roblox checks the distance for Triggered, but not that the prompt was enabled, that it was held long enough, or that the player is alive. In a Studio test, a client that set HoldDuration to 0 on its own copy triggered a 1-second prompt at once. If the prompt's part is unanchored, a player can also move it to themselves. For anything valuable, check those on the server."
           : `The server accepts ${signal} from any player at any distance, even when the ${kind} is disabled${early ? ", and whether or not the button was held for the full time" : ""}. For anything valuable, check on the server that the player's character is close, alive and allowed to use it.`,
       remote,
       file: path,
