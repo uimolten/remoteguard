@@ -6,7 +6,7 @@ import { scanBackdoors } from "./backdoor.js";
 import { scanClientTrust } from "./clienttrust.js";
 import { auditDataStores } from "./datastore.js";
 import { scanExposure } from "./exposure.js";
-import { classOf, finish, type ScanResult, type ScriptInput } from "./scripts.js";
+import { classOf, clientOnly, finish, isLibrary, type ScanResult, type ScriptInput } from "./scripts.js";
 
 export const CHECKS = ["remotes", "backdoors", "exposure", "datastore", "distance", "client"] as const;
 export type Check = (typeof CHECKS)[number];
@@ -30,26 +30,37 @@ export function auditScripts(scripts: ScriptInput[], checks: readonly Check[] = 
   const on = new Set(checks);
   const findings: Finding[] = [];
   const handlers: AuditScriptsResult["handlers"] = [];
-  const modules: ModuleSource[] = scripts.filter((s) => classOf(s) === "ModuleScript").map((s) => ({ file: s.path, code: s.source }));
+  const modules: ModuleSource[] = scripts.filter((s) => classOf(s) === "ModuleScript" && !clientOnly(s) && !isLibrary(s.path)).map((s) => ({ file: s.path, code: s.source }));
 
   for (const s of scripts) {
-    if (!s.source) continue;
+    if (!s.source || clientOnly(s) || isLibrary(s.path)) continue;
     if (on.has("remotes") || on.has("distance")) {
-      if (classOf(s) !== "LocalScript") {
-        const r = auditSource(s.source, s.path, modules.filter((m) => m.file !== s.path));
+      const r = auditSource(s.source, s.path, modules.filter((m) => m.file !== s.path));
         for (const h of r.handlers) handlers.push({ path: h.file ?? s.path, remote: h.remote, kind: h.kind, via: h.via, line: h.startLine });
         for (const f of r.findings) {
           const isDistance = f.rule === "MISSING_DISTANCE_CHECK";
           if ((isDistance && on.has("distance")) || (!isDistance && on.has("remotes"))) findings.push(f);
         }
-      }
     }
-    if (on.has("distance") && classOf(s) !== "LocalScript") findings.push(...auditInteractions(s.source, s.path));
+    if (on.has("distance")) findings.push(...auditInteractions(s.source, s.path));
   }
   if (on.has("backdoors")) findings.push(...scanBackdoors(scripts).findings);
   if (on.has("exposure")) findings.push(...scanExposure(scripts).findings);
   if (on.has("datastore")) findings.push(...auditDataStores(scripts).findings);
   if (on.has("client")) findings.push(...scanClientTrust(scripts).findings);
+
+  // read-only remotes without a limiter: one line that lists them, not one finding each
+  const quiet = findings.filter((f) => f.rule === "NO_RATE_LIMIT" && f.severity === "low");
+  if (quiet.length > 1) {
+    const names = [...new Set(quiet.map((f) => f.remote ?? "?"))];
+    for (const f of quiet) findings.splice(findings.indexOf(f), 1);
+    findings.push({
+      rule: "NO_RATE_LIMIT", severity: "info", source: "static",
+      title: `${names.length} remotes that change nothing have no per-player rate limit`,
+      detail: `Remotes: ${names.slice(0, 30).join(", ")}${names.length > 30 ? `, and ${names.length - 30} more` : ""}. They don't give out anything, so spamming them only costs server time.`,
+      fix: "Optional: put one shared limiter (RateLimiter) in front of all remotes.",
+    });
+  }
 
   // the DataStore audit repeats receipt / client-write findings from the remote audit
   const seen = new Set<string>();

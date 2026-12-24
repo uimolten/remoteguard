@@ -42,6 +42,29 @@ export function clientReadable(s: ScriptInput): boolean {
   return !!svc && CLIENT_VISIBLE.includes(svc);
 }
 
+const LIBRARY = /(?:^|[./\\])(?:_Index|node_modules|Packages|ServerPackages|DevPackages|roblox_packages|ThirdParty|Vendor|vendor|Knit|KnitServer|KnitClient|Aero|Cmdr|Matter|Roact|React|ReactRoblox|Rodux|Fusion|Plasma|TestEZ|Promise|Signal|GoodSignal|Trove|Maid|Janitor|ProfileService|ProfileStore|DataStore2|MockDataStore\w*|MockProfileStore|Lyra|Suphi\w*|GameAnalytics\w*|HDAdmin\w*|Adonis\w*|ByteNet|BridgeNet2?|Red|Warp|ZonePlus|TopbarPlus|FastCast\w*|Postie|Iris|Rayfield|Satchel|Packet)(?=[./\\]|$)/;
+
+/**
+ * Well-known open-source libraries that ship inside many games (Knit, ProfileStore, Cmdr, Packages/...). Their code is
+ * not the game's own, so design checks (DataStore habits, server logic placement, remote validation) skip it.
+ * The backdoor and secret scans still read it.
+ */
+export function isLibrary(path: string): boolean {
+  // AeroGameFramework keeps the game's own services inside its folder
+  return LIBRARY.test(path.replace(/\.luau?$/i, "").replace(/(^|[./\\])Aero[./\\](?=(?:Services|Shared|Modules|Client|Server)[./\\])/, "$1"));
+}
+
+/** Code that only runs on players' devices: LocalScripts, and ModuleScripts in client-only containers. */
+export function clientOnly(s: ScriptInput): boolean {
+  const cls = classOf(s);
+  if (cls === "LocalScript" || s.run_context === "Client") return true;
+  if (cls === "Script") return false;
+  if (/(?:^|[./\\])Client(?:Sided|Side|Object|Script)\w*(?=[./\\]|$)/.test(s.path)) return true;
+  const svc = serviceOf(s.path) ?? "";
+  if (["StarterPlayer", "StarterGui", "StarterPack", "ReplicatedFirst"].includes(svc)) return true;
+  return /(?:^|[/\\])(?:client|StarterPlayer|StarterPlayerScripts|StarterGui|ReplicatedFirst)[/\\]/i.test(s.path);
+}
+
 export function lineAtIndex(text: string, idx: number): number {
   let n = 1;
   for (let i = 0; i < idx && i < text.length; i++) if (text[i] === "\n") n++;

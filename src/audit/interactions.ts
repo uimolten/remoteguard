@@ -20,7 +20,11 @@ export function auditInteractions(code: string, path?: string): Finding[] {
     const end = matchBlockEnd(masked, fnIdx);
     const body = masked.slice(close + 1, end);
     if (!ACTS.test(body) || DISTANCE.test(body)) continue;
+    // effects shown on one player's screen
+    if (/\bLocalPlayer\b/.test(body) || /\bLocalPlayer\b|OnClientEvent/.test(masked)) continue;
     const signal = m[2];
+    // a hitbox library's own `Touched(hit, humanoid)` signal: Roblox passes one argument
+    if (signal === "Touched" && masked.slice(open + 1, close).includes(",")) continue;
     const touch = signal === "Touched";
     // a Touched handler that only hurts or moves whoever touched it (kill bricks, teleport pads) gains an exploiter nothing
     if (touch && !/\.Value\s*[-+*]?=(?!=)|IncrementAsync|UpdateAsync|:\s*Clone\s*\(|leaderstats|[Cc]oins|[Cc]ash|[Gg]ems|SetAttribute/.test(body)) continue;

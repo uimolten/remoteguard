@@ -127,7 +127,7 @@ function suggestFixLf(code: string, opts: FixOptions): FixResult {
   for (const h of handlers) {
     if (h.kind === "Unknown" && !h.params.length) continue;
     const remote = opts.remote_name ?? (h.kind === "Receipt" ? "ProcessReceipt" : remoteLeaf(h.remoteExpr) || "Remote");
-    const report = auditHandler(h, remote, extracted.clean);
+    const report = auditHandler(h, remote, extracted.clean, extracted.resolver);
     const findings = report.findings.filter(wanted);
     if (!findings.length) continue;
 

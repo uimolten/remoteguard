@@ -1,23 +1,55 @@
 import { auditSource } from "../audit/audit.js";
-import { lex, matchBlockEnd, matchParen } from "../luau/lex.js";
+import { escapeRe, matchBlockEnd, matchParen } from "../luau/lex.js";
+import { leafName, makeUnit, type SourceUnit, splitArgs } from "../luau/resolve.js";
 import type { Finding } from "../types.js";
-import { clip, finish, lineAtIndex, lineText, type ScanResult, type ScriptInput } from "./scripts.js";
+import { clientOnly, clip, finish, isLibrary, lineAtIndex, lineText, type ScanResult, type ScriptInput } from "./scripts.js";
 
 // HttpService:GetAsync is a web request, not a DataStore call
 const DS_CALL = /(?<![Hh]ttp\w*\s*):\s*(GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync|GetSortedAsync)\s*\(/g;
 const SESSION_LOCK = /ProfileService|ProfileStore|Profile\s*:\s*|LoadProfileAsync|StartSessionAsync|SessionLock|sessionLock|session_lock|MemoryStoreService|ActiveSession|\.Session\b|lockedBy|LockedBy/;
 
 /** Character ranges covered by pcall(function() ... end) / pcall(store.X, store, ...) / xpcall. */
-function protectedRanges(masked: string): [number, number][] {
+function protectedRanges(masked: string, unit: SourceUnit): [number, number][] {
   const out: [number, number][] = [];
-  for (const m of masked.matchAll(/\b(?:x?pcall|Promise\.try|Promise\.new|task\.spawn\s*\(\s*pcall)\s*\(/g)) {
+  // helpers that run a callback inside pcall: retry(function() ... end), safeCall(fn), or anything defined here with pcall
+  const helpers = new Set<string>();
+  for (const d of unit.defs) {
+    const body = masked.slice(d.bodyStart, d.bodyEnd);
+    if (d.params.some((p) => new RegExp(`\\bx?pcall\\s*\\(\\s*${escapeRe(p.name)}\\b`).test(body))) helpers.add(leafName(d.name));
+  }
+  const names = [...helpers].map(escapeRe).join("|") || "(?!)";
+  const calls = new RegExp(`\\b(?:x?pcall|Promise\\.try|Promise\\.new|\\w*(?:[Rr]etry|[Ss]afe|[Pp]rotect|[Aa]ttempt|[Tt]ry)\\w*|${names})\\s*\\(`, "g");
+  for (const m of masked.matchAll(calls)) {
+    if (/\bfunction\s+[\w.:]*$/.test(masked.slice(Math.max(0, m.index! - 40), m.index!))) continue;
     const open = (m.index ?? 0) + m[0].length - 1;
     const fn = masked.indexOf("function", open);
     const close = matchParen(masked, open);
     if (fn !== -1 && fn < close) out.push([fn, matchBlockEnd(masked, fn)]);
     else out.push([open, close]);
+    // pcall(loadData, player) / pcall(function() self:load(player) end): that function runs protected
+    const inner = masked.slice(open + 1, fn !== -1 && fn < close ? matchBlockEnd(masked, fn) : close);
+    for (const d of unit.defs) {
+      if (new RegExp(`(?<![\\w])${escapeRe(leafName(d.name))}\\s*(?:[(,)]|$)`).test(inner) && /Async\s*\(/.test(masked.slice(d.bodyStart, d.bodyEnd))) out.push([d.bodyStart, d.bodyEnd]);
+    }
   }
   return out;
+}
+
+/**
+ * SetAsync is only a problem for a player's own save. Leaderboards (OrderedDataStore), global records and one-off flags
+ * (`SetAsync("code_" .. id, true)`) are fine.
+ */
+function savesPlayerData(clean: string, receiver: string, [key = "", value = ""]: string[]): boolean {
+  const leaf = receiver.split(".").pop() ?? "";
+  if (/leaderboard|board|ordered|ranking|winners|global|ban/i.test(leaf)) return false;
+  if (leaf && new RegExp(`\\b${escapeRe(leaf)}\\s*(?::[^=\\n]+)?=[^\\n]*GetOrderedDataStore`).test(clean)) return false;
+  if (/^\s*(?:true|false|-?[\d.]+|["'][^"']*["']|os\.time\(\)|\{\s*\})\s*$/.test(value)) return false;
+  if (/^\s*["'][^"']*["']\s*$/.test(key)) return false;
+  if (/UserId|\bplayer|\bplr|uid|playerKey|userKey/i.test(key)) return true;
+  // local key = "Player_" .. player.UserId
+  const id = /^\s*([A-Za-z_]\w*)\s*$/.exec(key)?.[1];
+  const def = id && new RegExp(`\\b${id}\\s*(?::[^=\\n]+)?=(?!=)\\s*([^\\n]+)`).exec(clean)?.[1];
+  return !!def && /UserId|player|plr|uid|key/i.test(def);
 }
 
 export function auditDataStores(scripts: ScriptInput[]): ScanResult {
@@ -30,11 +62,17 @@ export function auditDataStores(scripts: ScriptInput[]): ScanResult {
 
   for (const s of scripts) {
     const src = s.source ?? "";
-    const { clean, masked } = lex(src);
+    if (clientOnly(s)) continue;
+    if (isLibrary(s.path)) {
+      if (SESSION_LOCK.test(s.path)) sessionLock = true;
+      continue;
+    }
+    const unit = makeUnit(src);
+    const { clean, masked } = unit;
     if (!/DataStoreService|GetDataStore|GetAsync|SetAsync|UpdateAsync|ProcessReceipt/.test(masked)) continue;
     usesDataStores = usesDataStores || /DataStoreService|GetDataStore/.test(masked);
     const add = (f: Omit<Finding, "remote" | "file" | "source">) => findings.push({ ...f, remote: s.path, file: s.path, source: "static" });
-    const ranges = protectedRanges(masked);
+    const ranges = protectedRanges(masked, unit);
     if (/\bBindToClose\b/.test(masked)) bindToClose = true;
     if (SESSION_LOCK.test(clean)) sessionLock = true;
 
@@ -53,7 +91,9 @@ export function auditDataStores(scripts: ScriptInput[]): ScanResult {
           fix: "Wrap the call in pcall and retry (SafeDataStore does both), and don't let the player play on a failed load.",
         });
       }
-      if (m[1] === "SetAsync" && /UserId|player|plr|Player|data|Data|save|Save|profile/i.test(callLine)) {
+      const args = splitArgs(masked, idx + m[0].length, matchParen(masked, idx + m[0].length - 1)).map(([a, b]) => clean.slice(a, b));
+      const receiver = /([\w.]+)\s*$/.exec(masked.slice(Math.max(0, idx - 80), idx))?.[1] ?? "";
+      if (m[1] === "SetAsync" && savesPlayerData(clean, receiver, args)) {
         add({
           rule: "DS_SETASYNC_PLAYER_DATA", severity: "medium",
           title: "Player data saved with SetAsync",
