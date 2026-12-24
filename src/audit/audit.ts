@@ -204,7 +204,8 @@ const RECEIPT_FIX = {
 /** MarketplaceService.ProcessReceipt checks. The receipt comes from Roblox, so the issues are about granting correctly. */
 function auditReceipt(h: Handler, remote: string, resolver?: Resolver): HandlerReport & { findings: Finding[] } {
   const findings: Finding[] = [];
-  const add = (f: Omit<Finding, "remote" | "source">) => findings.push({ ...f, remote, source: "static", file: h.file });
+  const add = (f: Omit<Finding, "remote" | "source">) =>
+    findings.push({ ...f, title: say(f.title), detail: say(f.detail), fix: f.fix && say(f.fix), remote, source: "static", file: h.file });
   const info = h.params[0]?.name ?? "receiptInfo";
   const body = h.body;
   const mb = h.maskedBody;
@@ -215,6 +216,10 @@ function auditReceipt(h: Handler, remote: string, resolver?: Resolver): HandlerR
   const lines = body.split("\n");
   const lineOfIdx = (idx: number) => h.startLine + body.slice(0, idx).split("\n").length - 1;
 
+  const bound = h.remoteExpr === "BindReceiptHandler";
+  const api = bound ? "BindReceiptHandler" : "ProcessReceipt";
+  // name the enum this callback really returns
+  const say = (t: string) => (bound ? t.replace(/ProcessReceipt/g, api).replace(/Enum\.ProductPurchaseDecision/g, "Enum.ReceiptDecision").replace(/PurchaseGranted/g, "Processed") : t);
   const pays = /PurchaseGranted|ReceiptDecision\s*\.\s*Processed\b/.test(allMasked);
   if (pays && !/\.ProductId\b|\[\s*["']ProductId["']\s*\]/.test(all) && !h.productChecked) {
     add({
@@ -247,7 +252,7 @@ function auditReceipt(h: Handler, remote: string, resolver?: Resolver): HandlerR
   }
 
   // an early `if alreadyGranted then return PurchaseGranted end` is the dedupe path: look at the last one
-  const granted = Math.max(mb.lastIndexOf("PurchaseGranted"), mb.search(/ReceiptDecision\s*\.\s*Processed\b/));
+  const granted = Math.max(mb.lastIndexOf("PurchaseGranted"), [...mb.matchAll(/ReceiptDecision\s*\.\s*Processed\b/g)].pop()?.index ?? -1);
   if (granted >= 0) {
     const saveRe = /:\s*(?:SetAsync|UpdateAsync|IncrementAsync)\s*\(|[.:]\s*\w*[Ss]ave\w*\s*[(,]|\bsave\w*\s*[(,]|\b[Pp]rofiles?\w*(?:\[[^\]]*\])?\.Data\b/;
     let saveIdx = mb.search(saveRe);
@@ -368,12 +373,17 @@ function taintContext(resolver: Resolver | undefined, unit: SourceUnit, depth = 
 
 const idTest = (ids: string[]) => new RegExp(`(?<![\\w.:])(?:${ids.map(escapeRe).join("|")})(?![\\w])`);
 
+/** In a callee, any parameter other than the first may carry client data. */
+function fnParams(unit: SourceUnit, body: string): string[] {
+  return unit.defs.find((d) => unit.clean.slice(d.bodyStart, d.bodyEnd) === body)?.params.slice(1).map((p) => p.name) ?? [];
+}
+
 /** Follow a client value from the handler into the functions it is passed to. */
-function framesFor(h: Handler, name: string, annotation: string | undefined, player: string | undefined, resolver?: Resolver): Frame[] {
+function framesFor(h: Handler, name: string, annotation: string | undefined, player: string | undefined, resolver?: Resolver, clientNames?: string[]): Frame[] {
   const out: Frame[] = [];
   const seen = new Set<string>();
   const visit = (pn: string, ann: string | undefined, pl: string | undefined, body: string, masked: string, startLine: number, unit: SourceUnit, file: string | undefined, depth: number, fn?: string) => {
-    const ctx = taintContext(resolver, unit);
+    const ctx = { ...taintContext(resolver, unit), clientNames: depth === 0 ? clientNames : fnParams(unit, body) };
     const facts = analyzeParam(pn, ann, body, masked, pl, ctx);
     out.push({ facts, body, masked, startLine, file, fn });
     if (!resolver || depth >= 3) return;
@@ -437,7 +447,7 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string, res
 
   const tracked = dataParams
     .filter((p) => p.name !== "...")
-    .map((p) => mergeChecks(framesFor(h, p.name, p.annotation, playerName, resolver)));
+    .map((p) => mergeChecks(framesFor(h, p.name, p.annotation, playerName, resolver, dataParams.map((x) => x.name))));
   const facts = tracked.map((frames) => frames[0].facts);
   const pl = playerName ?? "player";
   const clientIds = idTest([pl, ...facts.flatMap((f) => f.aliases)]);
@@ -644,6 +654,34 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string, res
       }
     }
 
+    // ---- the client picks which function runs or which field changes ----
+    if (f.memberCallLine !== undefined) {
+      add({
+        rule: "CLIENT_CHOSEN_MEMBER",
+        severity: f.memberCallOpen ? "high" : "medium",
+        title: `Client picks which server function runs: \`${f.name}\``,
+        detail: `\`${f.memberCallText}\` calls whatever function has the name the client sent. Every function in that table can be reached this way, including ones added later or meant only for the server.`,
+        param: f.name,
+        line: lineAt(h, f.memberCallLine),
+        evidence: f.memberCallText,
+        fix: `Keep a small table with only the actions clients may use (\`local ACTIONS = { equip = equip, sell = sell }\`), look the name up there, and return if it isn't in it.`,
+      });
+    }
+    if (f.memberWriteLine !== undefined) {
+      add({
+        rule: "CLIENT_CHOSEN_MEMBER",
+        severity: f.memberWriteSettings ? "medium" : "critical",
+        title: `Client picks which ${f.memberWriteSettings ? "setting" : "stat or data field"} is changed: \`${f.name}\``,
+        detail: f.memberWriteSettings
+          ? `\`${f.memberWriteText}\` writes to any key the client names. Exploiters can fill it with junk keys that are then saved.`
+          : `\`${f.memberWriteText}\` changes whatever field the client names. An exploiter sends the name of your currency, level or admin flag.`,
+        param: f.name,
+        line: lineAt(h, f.memberWriteLine),
+        evidence: f.memberWriteText,
+        fix: `Only accept names from a fixed list: \`local ALLOWED = { Music = true, Shadows = true }; if not ALLOWED[${f.name}] then return end\`. Never let that list contain currency, levels or permissions.`,
+      });
+    }
+
     // ---- DataStores ----
     if (f.dataStoreKeyLine !== undefined && !f.whitelisted) {
       add({
@@ -843,7 +881,7 @@ export interface SourceAudit {
 export function auditSource(code: string, file: string, modules?: ModuleSource[]): SourceAudit {
   const extracted = extractHandlers(code, { modules, noFallback: true });
   const reports = extracted.handlers.map((h) => {
-    const remote = h.kind === "Receipt" ? "ProcessReceipt" : remoteLeaf(h.remoteExpr) || "unknown";
+    const remote = h.kind === "Receipt" ? h.remoteExpr : remoteLeaf(h.remoteExpr) || "unknown";
     const r = auditHandler(h, remote, extracted.clean, extracted.resolver);
     const fileOf = h.file ?? file;
     return { ...r, file: fileOf, remoteExpr: h.remoteExpr, findings: r.findings.map((f) => ({ ...f, file: f.file ?? fileOf })) };

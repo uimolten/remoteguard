@@ -6,9 +6,10 @@ import { scanBackdoors } from "./backdoor.js";
 import { scanClientTrust } from "./clienttrust.js";
 import { auditDataStores } from "./datastore.js";
 import { scanExposure } from "./exposure.js";
+import { scanLogic } from "./logic.js";
 import { classOf, clientOnly, finish, isLibrary, type ScanResult, type ScriptInput } from "./scripts.js";
 
-export const CHECKS = ["remotes", "backdoors", "exposure", "datastore", "distance", "client"] as const;
+export const CHECKS = ["remotes", "backdoors", "exposure", "datastore", "distance", "client", "logic"] as const;
 export type Check = (typeof CHECKS)[number];
 
 export interface AuditScriptsResult extends ScanResult {
@@ -48,6 +49,7 @@ export function auditScripts(scripts: ScriptInput[], checks: readonly Check[] = 
   if (on.has("exposure")) findings.push(...scanExposure(scripts).findings);
   if (on.has("datastore")) findings.push(...auditDataStores(scripts).findings);
   if (on.has("client")) findings.push(...scanClientTrust(scripts).findings);
+  if (on.has("logic")) findings.push(...scanLogic(scripts).findings);
 
   // read-only remotes without a limiter: one line that lists them, not one finding each
   const quiet = findings.filter((f) => f.rule === "NO_RATE_LIMIT" && f.severity === "low");

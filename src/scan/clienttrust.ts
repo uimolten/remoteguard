@@ -156,7 +156,7 @@ export function scanClientTrust(scripts: ScriptInput[], opts: ClientTrustOptions
   const serverText = server.map((s) => lex(s.source ?? "").masked + "\n" + lex(s.source ?? "").clean).join("\n");
   const handlers = serverHandlers(server);
   const haveServer = server.some((s) => (s.source ?? "").trim().length > 0);
-  const serverMovementChecks = /MovementGuard|Heartbeat[\s\S]{0,400}(?:Magnitude|Position)|GetPropertyChangedSignal\s*\(\s*["']WalkSpeed/.test(serverText);
+  const serverMovementChecks = /MovementGuard|Heartbeat[\s\S]{0,400}(?:Magnitude|Position)/.test(serverText);
 
   for (const s of client) {
     const src = s.source ?? "";

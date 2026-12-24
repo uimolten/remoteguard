@@ -349,6 +349,16 @@ function suggestFixLf(code: string, opts: FixOptions): FixResult {
         });
       }
 
+      // the client names a function or a data field: only allow names on a list
+      if (rules.has("CLIENT_CHOSEN_MEMBER")) {
+        const list = `ALLOWED_${upper(p)}`;
+        declare(h, list, `${wireIndent}local ${list} = {\n${wireIndent}\t-- TODO(RemoteGuard): every ${p} a player may send, e.g. ["Example"] = true\n${wireIndent}}`);
+        guards.push(`if typeof(${p}) ~= "string" or not ${list}[${p}] then ${ret} end`);
+        applied.push({ rule: "CLIENT_CHOSEN_MEMBER", param: p, change: `Only names listed in ${list} are accepted; anything else is dropped.` });
+        manual.push({ rule: "CLIENT_CHOSEN_MEMBER", severity: "medium", param: p, title: `Fill in ${list}`, todo: `List the names players may send in ${list} (until then every call is dropped). Leave out currency, levels, permissions and server-only functions.` });
+        guarded = true;
+      }
+
       // client data in outgoing HTTP requests
       if (!guarded && rules.has("CLIENT_TO_HTTP")) {
         const finding = findings.find((x) => x.param === p && x.rule === "CLIENT_TO_HTTP")!;

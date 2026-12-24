@@ -47,6 +47,15 @@ export interface ParamFacts {
   codeExecText?: string;
   /** require() of a child of a client-chosen Instance, not of the value itself. */
   codeExecChild?: boolean;
+  /** `Actions[name](player)`: the client value names the function that is called. */
+  memberCallLine?: number;
+  memberCallText?: string;
+  /** The table is a module, _G or self rather than a list written for this purpose. */
+  memberCallOpen?: boolean;
+  /** `data[key] = value`: the client value names the field that is written. */
+  memberWriteLine?: number;
+  memberWriteText?: string;
+  memberWriteSettings?: boolean;
   /** The client value picks which DataStore key is read or written. */
   dataStoreKeyLine?: number;
   dataStoreKeyText?: string;
@@ -93,6 +102,8 @@ export interface TaintContext {
   returnsArg?: (fn: string, arg: number) => boolean | undefined;
   /** Is this function's source available (so it is analysed on its own)? */
   known?: (fn: string) => boolean;
+  /** Names of all client-sent parameters in this function. */
+  clientNames?: string[];
 }
 
 /** Functions whose result is still the client's value (converted, trimmed, wrapped or validated). */
@@ -369,7 +380,7 @@ export function analyzeParam(
   });
   const loopBoundLine = firstLine(mlines, new RegExp(`\\bfor\\s+\\w+\\s*=\\s*[^,]+,\\s*${ID}`));
   const numeric =
-    used && kind !== "string" && kind !== "boolean" && kind !== "instance" && !boolName && (kind === "number" || arith || numericCmp || numericTypeof || vector || loopBoundLine !== undefined ||
+    used && kind !== "string" && kind !== "boolean" && !has(`typeof\\s*\\(\\s*${ID}\\s*\\)\\s*~=\\s*["']boolean`) && kind !== "instance" && !boolName && (kind === "number" || arith || numericCmp || numericTypeof || vector || loopBoundLine !== undefined ||
       (numericSinkLine !== undefined && !/string\.rep/.test(mlines[numericSinkLine - 1])) ||
       has(`tonumber\\s*\\(\\s*${ID}`) || NUMERIC_NAME.test(name));
 
@@ -481,6 +492,50 @@ export function analyzeParam(
   }
 
   const codeExecLine = firstLine(mlines, new RegExp(`\\b(?:loadstring|require|getfenv|setfenv)\\s*\\(\\s*${ID}`));
+
+  // ---------- client value used as a member name ----------
+  let memberCallLine: number | undefined;
+  let memberCallOpen = false;
+  let memberWriteLine: number | undefined;
+  let memberWriteSettings = false;
+  const nameListed = enumCompare || tableFind || rv("oneOf");
+  const KEY = `\\[\\s*(?:tostring\\s*\\(\\s*)?${DID}\\s*\\)?\\s*\\]`;
+  // another table is consulted first: `if not ALLOWED[key] then return end`
+  const listedIn = (root: string) =>
+    [...maskedBody.matchAll(new RegExp(`(?:\\bif\\b|\\bassert\\s*\\()[^\\n]*?([A-Za-z_][\\w.]*)\\s*${KEY}`, "g"))].some((m) => m[1] !== root);
+  if (!nameListed) {
+    for (let i = 0; i < mlines.length; i++) {
+      const l = mlines[i];
+      const call = new RegExp(`([A-Za-z_][\\w.]*)\\s*${KEY}\\s*\\(`).exec(l) ??
+        (() => {
+          // local action = Actions[name] ... action(player)
+          const d = new RegExp(`local\\s+([A-Za-z_]\\w*)\\s*=\\s*([A-Za-z_][\\w.]*)\\s*${KEY}\\s*$`).exec(l);
+          return d && new RegExp(`(?<![\\w.:])${d[1]}\\s*\\(`).test(mlines.slice(i + 1).join("\n")) ? ([d[0], d[2]] as unknown as RegExpExecArray) : null;
+        })();
+      if (call && memberCallLine === undefined && !listedIn(call[1])) {
+        const open = /^(?:_G|shared|self|script|module|\w*(?:Service|Manager|Controller|Module|System))$/i.test(call[1]);
+        // a plain local table of actions is the allow-list
+        if (open) {
+          memberCallLine = i + 1;
+          memberCallOpen = open;
+        }
+      }
+      const w = new RegExp(`([A-Za-z_][\\w.]*)\\s*${KEY}((?:\\.[A-Za-z_]\\w*)*)\\s*([-+*/]?=)(?!=)\\s*([^\\n]*)`).exec(l) ??
+        // leaderstats:FindFirstChild(stat).Value += 1
+        new RegExp(`(leaderstats)\\s*:\\s*(?:FindFirstChild|WaitForChild)\\s*\\(\\s*${DID}\\s*\\)((?:\\.\\w+)*)\\s*([-+*/]?=)(?!=)\\s*([^\\n]*)`).exec(l);
+      if (w && memberWriteLine === undefined && !listedIn(w[1])) {
+        const leaf = w[1].split(".").pop()!;
+        const settings = /settings?|options?|preferences?|config|keybinds?/i.test(leaf);
+        const saved = settings || /^(?:data|playerData|profile|stats|leaderstats|save|saveData)$/i.test(leaf) || /\.Data$/.test(w[1]);
+        const clientValue = [name, ...(ctx.clientNames ?? [])].some((n) => new RegExp(idRe([n])).test(w[4]));
+        // data.Owned[itemId] = true only records which item; data[key] = value and leaderstats[stat].Value += 1 pick the field
+        if (saved && (clientValue || /leaderstats|stats/i.test(leaf) || w[3] !== "=")) {
+          memberWriteLine = i + 1;
+          memberWriteSettings = settings;
+        }
+      }
+    }
+  }
 
   // DataStores: client value used as the key, or written as the value
   // HttpService:GetAsync(url) is a web request, not a DataStore read
@@ -616,6 +671,12 @@ export function analyzeParam(
     codeExecLine,
     codeExecChild: codeExecLine !== undefined && !new RegExp(`\\b(?:loadstring|require|getfenv|setfenv)\\s*\\(\\s*${ID}\\s*[),]`).test(mlines[codeExecLine - 1]) && !/loadstring|[gs]etfenv/.test(mlines[codeExecLine - 1]),
     codeExecText: codeExecLine ? lines[codeExecLine - 1].trim() : undefined,
+    memberCallLine,
+    memberCallText: memberCallLine ? lines[memberCallLine - 1].trim() : undefined,
+    memberCallOpen,
+    memberWriteLine,
+    memberWriteText: memberWriteLine ? lines[memberWriteLine - 1].trim() : undefined,
+    memberWriteSettings,
     dataStoreKeyLine,
     dataStoreKeyText: dataStoreKeyLine ? lines[dataStoreKeyLine - 1].trim() : undefined,
     dataStoreValueLine,

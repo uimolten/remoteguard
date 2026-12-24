@@ -52,6 +52,63 @@ function savesPlayerData(clean: string, receiver: string, [key = "", value = ""]
   return !!def && /UserId|player|plr|uid|key/i.test(def);
 }
 
+/**
+ * After `local ok, data = pcall(... GetAsync ...)`: where does a failed load turn into default data?
+ * Returns the offset of that code, or undefined when failure is handled.
+ */
+function defaultsAfterFailedLoad(masked: string, from: number, ok: string, data: string): number | undefined {
+  // the rest of the enclosing function
+  let end = masked.length;
+  for (const f of masked.matchAll(/\bfunction\b/g)) {
+    if (f.index! > from) break;
+    const e = matchBlockEnd(masked, f.index!);
+    if (e > from) end = Math.min(end, e);
+  }
+  const rest = masked.slice(from, end);
+  const HANDLED = /:\s*Kick\s*\(|\berror\s*\(|\w*(?:[Ff]ail|[Ll]oaded|[Cc]anSave|[Dd]oNotSave|[Dd]ontSave|[Ee]rrored)\w*(?:\[[^\]]*\])?\s*=|SetAttribute\s*\(|\bcontinue\b|\bretry|\battempt/;
+  const o = escapeRe(ok);
+  const d = escapeRe(data);
+  // `until ok`: retries until it works
+  if (new RegExp(`\\buntil\\b[^\\n]*\\b${o}\\b`).test(masked.slice(from, Math.min(masked.length, from + 600))) && !new RegExp(`\\b${o}\\s+or\\b|\\bor\\b`).test(/\buntil\b[^\n]*/.exec(masked.slice(from))?.[0] ?? "")) return undefined;
+  for (const m of rest.matchAll(new RegExp(`\\bif\\s+(not\\s+)?${o}\\s+(and\\s+[^\\n]*?)?then\\b|\\bif\\s+${o}\\s*==\\s*false\\s+then\\b`, "g"))) {
+    const at = m.index!;
+    const blockEnd = matchBlockEnd(rest, at);
+    const block = rest.slice(at + m[0].length, blockEnd);
+    const elseAt = topLevelElse(block);
+    const failed = m[1] || /==\s*false/.test(m[0]) ? block.slice(0, elseAt ?? block.length) : elseAt === undefined ? undefined : block.slice(elseAt);
+    if (m[2] && !m[1]) {
+      // `if ok and data then ... else data = defaults end`: the else also runs when the load failed
+      if (failed !== undefined && !/:\s*Kick\s*\(|\berror\s*\(|[Ff]ail|\bif\b/.test(failed) && /=\s*[^=\n]+|\breturn\s+(?!nil|false)\w/.test(failed) && /[Dd]efault|DEFAULT|TEMPLATE|[Tt]emplate|\{/.test(failed)) return from + at + m[0].length + elseAt!;
+      if (failed !== undefined) return undefined;
+      continue;
+    }
+    if (failed !== undefined) {
+      if (HANDLED.test(failed) || /^\s*(?:[\w.]+\s*\([^\n]*\)\s*)*return\s*(?:nil\b|false\b|\n|;|$)/.test(failed)) return undefined;
+      const def = /=\s*(?:\w*(?:[Dd]efault|DEFAULT|TEMPLATE|[Tt]emplate)\w*|\{)|\breturn\s+(?:\w*(?:[Dd]efault|DEFAULT|TEMPLATE|[Tt]emplate)\w*|\{)|table\.clone|[Cc]opy/.exec(failed);
+      if (def) return from + at + m[0].length + (elseAt !== undefined && !m[1] ? elseAt : 0) + def.index;
+    } else return undefined; // only acts on success, nothing given on failure
+  }
+  // `(ok and data) or DEFAULT`, `data or DEFAULT` with ok never looked at
+  const inline = new RegExp(`\\b${o}\\s+and\\s+${d}[^\\n]*\\bor\\s+(?!nil\\b|false\\b)[\\w{]`).exec(rest);
+  if (inline) return from + inline.index;
+  if (!new RegExp(`\\b${o}\\b`).test(rest)) {
+    const bare = new RegExp(`(?<![\\w.])${d}\\s+or\\s+(?!nil\\b|false\\b)[\\w{]`).exec(rest);
+    if (bare) return from + bare.index;
+  }
+  return undefined;
+}
+
+/** Offset of the `else` that belongs to the block itself. */
+function topLevelElse(block: string): number | undefined {
+  let depth = 0;
+  for (const m of block.matchAll(/\b(function|if|do|repeat|end|until|else)\b/g)) {
+    if (m[1] === "else" && depth === 0) return m.index! + 4;
+    if (m[1] === "end" || m[1] === "until") depth--;
+    else if (m[1] !== "else") depth++;
+  }
+  return undefined;
+}
+
 export function auditDataStores(scripts: ScriptInput[]): ScanResult {
   const findings: Finding[] = [];
   let savesOnLeave: { s: ScriptInput; idx: number } | undefined;
@@ -103,6 +160,47 @@ export function auditDataStores(scripts: ScriptInput[]): ScanResult {
         });
       }
       if ((m[1] === "GetAsync" || m[1] === "UpdateAsync") && /UserId/.test(callLine) && !loadsPlayerData) loadsPlayerData = { s, idx };
+    }
+
+    // ---------- DS_LOAD_FAIL_SAVES_DEFAULTS ----------
+    if (/:\s*(?:SetAsync|UpdateAsync)\s*\(/.test(masked) || scripts.some((o) => o !== s && !isLibrary(o.path) && /:\s*(?:SetAsync|UpdateAsync)\s*\(/.test(o.source ?? ""))) {
+      for (const m of masked.matchAll(/local\s+([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*=\s*pcall\s*\(/g)) {
+        const open = m.index! + m[0].length - 1;
+        const close = matchParen(masked, open);
+        if (!/GetAsync/.test(masked.slice(open, close)) || !/UserId|player|plr|key|Key/.test(clean.slice(open, close)) || /GetOrderedDataStore|GetSortedAsync/.test(clean.slice(open, close))) continue;
+        const at = defaultsAfterFailedLoad(masked, close + 1, m[1], m[2]);
+        if (at === undefined) continue;
+        const line = lineAtIndex(src, at);
+        add({
+          rule: "DS_LOAD_FAIL_SAVES_DEFAULTS", severity: "high",
+          title: "A failed load gives the player a fresh save",
+          detail: "When GetAsync fails (Roblox outage, throttling), the player starts with default data, and the next save writes those defaults over their real progress. One bad minute can wipe everyone who joined during it.",
+          line, evidence: clip(lineText(src, line)),
+          fix: `Treat "couldn't load" differently from "has no data". If \`${m[1]}\` is false after a few retries, kick the player with a friendly message, or mark them as not loaded and skip saving for them.`,
+        });
+        break;
+      }
+    }
+
+    // ---------- DS_UPDATE_IGNORES_OLD ----------
+    for (const m of masked.matchAll(/:\s*UpdateAsync\s*\(/g)) {
+      const open = m.index! + m[0].length - 1;
+      const args = splitArgs(masked, open + 1, matchParen(masked, open));
+      if (!args[1]) continue;
+      const cb = /^\s*function\s*\(([^)]*)\)([\s\S]*)$/.exec(masked.slice(...args[1]));
+      if (!cb) continue;
+      const old = cb[1].split(/[,:]/)[0].trim();
+      if (old && old !== "_" && new RegExp(`(?<![\\w.])${escapeRe(old)}\\b`).test(cb[2])) continue;
+      // returning nil or an empty value is a deliberate clear
+      if (/\breturn\s*(?:nil|false|\{\s*\}|["'\d])/.test(cb[2]) || !savesPlayerData(clean, "", [clean.slice(...args[0]), "x"])) continue;
+      const line = lineAtIndex(src, m.index!);
+      add({
+        rule: "DS_UPDATE_IGNORES_OLD", severity: "medium",
+        title: "UpdateAsync ignores what is already saved",
+        detail: "UpdateAsync only protects data if the callback looks at the old value. This one returns the server's copy no matter what, which is the same as SetAsync: a server with older data overwrites newer data.",
+        line, evidence: clip(lineText(src, line)),
+        fix: "Read the old value in the callback and compare a version or session lock before returning the new one. Return nil to cancel the save. ProfileStore handles all of this for you.",
+      });
     }
 
     // saving in PlayerRemoving

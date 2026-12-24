@@ -176,6 +176,7 @@ function lineStartOf(text: string, idx: number): number {
  *   Net:On("Name", function(player, ...))                 (string-named wrappers: On/Connect/Listen/Bind/Handle/SetCallback/...)
  *   packet.listen(function(data, player))                 (ByteNet-style: data first, player second)
  *   MarketplaceService.ProcessReceipt = function(receiptInfo) ... end
+ *   MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, function(receiptInfo) ... end, filter)
  * A handler whose body only forwards to `Module.fn(player, ...)` is replaced by that function.
  * If nothing matches, the first function in the code (or the whole code) is treated as the
  * handler, so a bare handler function can be audited directly (unless opts.noFallback).
@@ -331,6 +332,18 @@ export function extractHandlers(code: string, opts: ExtractOptions = {}): Extrac
   while ((m = receiptRe.exec(masked))) {
     const loc = fnAfter(m.index + m[0].length);
     if (loc) push(mkHandler("Receipt", "ProcessReceipt", loc, "receipt", lineStartOf(masked, m.index)));
+  }
+  // MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, handler, filter?)
+  const bindRe = /:\s*BindReceiptHandler\s*\(/g;
+  while ((m = bindRe.exec(masked))) {
+    const open = m.index + m[0].length - 1;
+    const args = splitArgs(masked, open + 1, matchParen(masked, open));
+    // Robux transfer receipts have no product
+    if (!args[1] || /RobuxTransfer/.test(masked.slice(...args[0]))) continue;
+    const loc = fnAfter(args[1][0] + /^\s*/.exec(masked.slice(...args[1]))![0].length);
+    // a filter with one product id is the product check
+    const filter = args[2] ? masked.slice(...args[2]).trim() : "";
+    if (loc) push({ ...mkHandler("Receipt", "BindReceiptHandler", loc, "receipt", lineStartOf(masked, m.index)), productChecked: /^\{\s*[\w.]+\s*,?\s*\}$/.test(filter) });
   }
   const fnReceiptRe = /function\s+[A-Za-z_][\w.]*\.ProcessReceipt\s*\(/g;
   while ((m = fnReceiptRe.exec(masked))) {

@@ -81,6 +81,18 @@ const CATEGORY: Record<string, Category> = {
   CLIENT_SIDE_GATE: "client-trust",
   CLIENT_SIDE_ANTICHEAT: "client-trust",
   CLIENT_ONLY_CHANGE: "client-trust",
+  CLIENT_CHOSEN_MEMBER: "trusted-client-value",
+  CHECK_THEN_WAIT: "economy",
+  PURCHASE_SIGNAL_TRUSTED: "purchases",
+  PASS_TRIAL_SAVED: "purchases",
+  INVOKE_CLIENT: "client-trust",
+  TELEPORT_DATA_TRUSTED: "client-trust",
+  SERVER_WALKSPEED_CHECK: "movement",
+  ADMIN_BY_NAME: "authorization",
+  SHARED_DEFAULT_TABLE: "datastore",
+  TOOL_TOUCH_DAMAGE: "distance",
+  DS_LOAD_FAIL_SAVES_DEFAULTS: "datastore",
+  DS_UPDATE_IGNORES_OLD: "datastore",
 };
 
 const MODULE: Record<string, ModuleName> = {
@@ -101,6 +113,10 @@ const MODULE: Record<string, ModuleName> = {
   CLIENT_SETS_POSITION: "RemoteValidator",
   CLIENT_TO_HTTP: "RateLimiter",
   CLIENT_SIDE_ANTICHEAT: "MovementGuard",
+  SERVER_WALKSPEED_CHECK: "MovementGuard",
+  TOOL_TOUCH_DAMAGE: "RemoteValidator",
+  CLIENT_CHOSEN_MEMBER: "RemoteValidator",
+  DS_UPDATE_IGNORES_OLD: "SafeDataStore",
 };
 
 export function categoryOf(rule: string): Category {
