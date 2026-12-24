@@ -1,0 +1,30 @@
+{
+  "name": "RemoteGuardLab",
+  "globIgnorePaths": ["**/templates/**"],
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Lab": { "$path": "src/server" },
+      "RemoteGuard": { "$path": "../modules" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "LabClient": { "$path": "src/LabClient.client.luau" }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [600, 16, 600], "Position": [0, -8, 0], "Locked": true }
+      },
+      "Spawn": {
+        "$className": "SpawnLocation",
+        "$properties": { "Anchored": true, "Size": [12, 1, 12], "Position": [0, 0.5, 0], "Neutral": true, "Duration": 0 }
+      }
+    }
+  }
+}

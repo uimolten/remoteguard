@@ -222,8 +222,10 @@ export function collectAliases(name: string, maskedBody: string, playerName: str
       // lookups scoped to the calling player's own objects are owned
       if (playerName && new RegExp(`^\\s*${escapeRe(playerName)}[\\w.:]*\\s*:\\s*(?:FindFirstChild|WaitForChild|FindFirstChildOfClass)\\s*\\(`).test(rhs)) continue;
       // boolean results of comparisons are not aliases
-      if (/^\s*(?:typeof|type)\s*\(/.test(rhs) || /[=~]=|[<>]/.test(rhs.replace(/->/g, ""))) {
-        if (!/^\s*(?:tonumber|math\.|[A-Za-z_][\w.]*\s*:\s*FindFirstChild)/.test(rhs)) continue;
+      // (`typeof(x) == "Instance" and x:FindFirstChild("A")` is the part after `and`)
+      const value = rhs.split(/\band\b/).pop()!.replace(/^\s*if\b.*?\bthen\b/, "");
+      if (/^\s*(?:typeof|type)\s*\(/.test(value) || /[=~]=|[<>]/.test(value.replace(/->/g, ""))) {
+        if (!/^\s*(?:tonumber|math\.|[A-Za-z_][\w.]*\s*:\s*FindFirstChild)/.test(value)) continue;
       }
       const isLookup = new RegExp(`:\\s*(?:FindFirstChild|WaitForChild|FindFirstChildOfClass|FindFirstAncestor)\\w*\\s*\\(\\s*(?:tostring\\s*\\(\\s*)?${ids}`).test(rhs);
       for (const lhs of m[1].split(",")) {
@@ -326,7 +328,7 @@ export function analyzeParam(
     if (isSmallLiteral(mm[1])) lowerBound = true;
     else upperBound = true;
   }
-  if (has(`math\\.clamp\\s*\\(\\s*${ID}`)) lowerBound = upperBound = true;
+  if (has(`math\\.clamp\\s*\\(\\s*(?:(?:math\\.\\w+|tonumber)\\s*\\(\\s*)*${ID}`)) lowerBound = upperBound = true;
   if (has(`math\\.max\\s*\\([^)]*${ID}`)) lowerBound = true;
   if (has(`math\\.min\\s*\\([^)]*${ID}`)) upperBound = true;
   if (has(`${ID}\\.Magnitude\\s*[<>]`) || has(`[<>]=?\\s*${ID}\\.Magnitude`)) upperBound = lowerBound = true;
@@ -525,6 +527,11 @@ export function analyzeParam(
         }
       }
       const w = new RegExp(`([A-Za-z_][\\w.]*)\\s*${KEY}((?:\\.[A-Za-z_]\\w*)*)\\s*([-+*/]?=)(?!=)\\s*([^\\n]*)`).exec(l) ??
+        (() => {
+          // local v = leaderstats:FindFirstChild(stat) ... v.Value += 1
+          const d = new RegExp(`local\\s+([A-Za-z_]\\w*)\\s*(?::[^=]+)?=\\s*[\\w.:()]*?\\bleaderstats\\s*(?::\\s*(?:FindFirstChild|WaitForChild)\\s*\\(\\s*${DID}\\s*\\)|${KEY})\\s*;?\\s*$`).exec(l);
+          return d && new RegExp(`(?<![\\w.])${d[1]}\\.Value\\s*[-+*/]?=(?!=)`).test(mlines.slice(i + 1).join("\n")) ? ([d[0], "leaderstats", "", "+=", ""] as unknown as RegExpExecArray) : null;
+        })() ??
         // leaderstats:FindFirstChild(stat).Value += 1
         new RegExp(`(leaderstats)\\s*:\\s*(?:FindFirstChild|WaitForChild)\\s*\\(\\s*${DID}\\s*\\)((?:\\.\\w+)*)\\s*([-+*/]?=)(?!=)\\s*([^\\n]*)`).exec(l);
       if (w && memberWriteLine === undefined && !listedIn(w[1])) {
@@ -644,7 +651,8 @@ export function analyzeParam(
     annotation,
     aliases,
     used,
-    numeric: numeric && !(instancey && !arith && !numericTypeof),
+    // arithmetic on something read from an Instance (`node.Position`) doesn't make the argument a number
+    numeric: numeric && !(instancey && !numericTypeof && (!arith || (kind !== "number" && isA))),
     vector,
     stringy,
     tabley,
