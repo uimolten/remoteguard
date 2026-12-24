@@ -54,7 +54,7 @@ function walk(dir: string, out: string[] = []): string[] {
     const st = statSync(p);
     if (st.isDirectory()) {
       if (!SKIP_DIRS.has(name) && !name.startsWith(".")) walk(p, out);
-    } else if (/\.luau?$/i.test(name)) out.push(p);
+    } else if (/\.luau?$/i.test(name) && !/\.d\.luau?$/i.test(name)) out.push(p); // .d.luau: type definitions, not code
   }
   return out;
 }
@@ -103,7 +103,10 @@ export function loadFolder(folder: string, projectFile?: string): ScriptInput[] 
   const abs = resolve(folder);
   const proj = projectFile ? resolve(projectFile) : join(abs, "default.project.json");
   const mounts = existsSync(proj) ? rojoMounts(proj) : [];
-  return walk(abs).map((file) => ({ path: gamePath(file, mounts, abs), class: classFromName(file), source: readFileSync(file, "utf8"), disk: file }));
+  return walk(abs).map((file) => ({
+    path: gamePath(file, mounts, abs), class: classFromName(file), source: readFileSync(file, "utf8"), disk: file,
+    ...(mounts.length && !mounts.some((x) => file === x.fs || file.startsWith(x.fs + sep)) ? { outside_project: true } : {}),
+  }));
 }
 
 const REMOTE_RULES = /^(TRUSTED_CLIENT_VALUE|MISSING_|NO_|CLIENT_|UNBOUNDED_|CODE_EXECUTION|DIRECT_SET|INSTANCE_)/;

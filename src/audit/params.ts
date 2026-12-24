@@ -39,6 +39,7 @@ export interface ParamFacts {
   loopBoundLine?: number;
   instanceMutationLine?: number;
   instanceMutationText?: string;
+  instanceMutationChild?: boolean;
   instanceReadLine?: number;
   stringSinkLine?: number;
   stringSinkText?: string;
@@ -291,7 +292,12 @@ export function analyzeParam(
   const delegated = delegatedM && !/^(typeof|type|tonumber|tostring)$/.test(delegatedM[1]) ? delegatedM[1] : undefined;
   // ids the server resolves itself (GetPlayerByUserId) behave like a whitelist lookup
   const serverResolved = has(`GetPlayerByUserId\\s*\\(\\s*${ID}`);
-  const whitelisted = tableLookup || enumCompare || tableFind || ownedLookup || serverResolved;
+  // `if playerPlots[player.UserId] ~= plotIndex then return end`: only the server's own value gets through
+  const sameAsServer = [...maskedBody.matchAll(new RegExp(`\\bif\\s+(?:([\\w.\\[\\]]+)\\s*~=\\s*${ID}|${ID}\\s*~=\\s*([\\w.\\[\\]]+))\\s*then\\s*return\\b`, "g"))].some((m) => {
+    const other = m[1] ?? m[2];
+    return other && !/^(?:nil|true|false|[\d.]+)$/.test(other) && !new RegExp(ID).test(other) && !aliases.includes(other) && !(ctx.clientNames ?? []).some((n) => new RegExp(idRe([n])).test(other));
+  });
+  const whitelisted = tableLookup || enumCompare || tableFind || ownedLookup || serverResolved || sameAsServer;
 
   // RemoteGuard's RemoteValidator module (and the same API under the name `Validator`)
   const rvMethods = new Set<string>();
@@ -377,12 +383,27 @@ export function analyzeParam(
   const valueIds = aliases.filter((a) => !lookups.has(a));
   const VAL = new RegExp(idRe(valueIds));
   const feeds = (expr: string) => VAL.test(expr) && VAL.test(stripServerValues(expr, VAL, ctx));
+  // `local axis = door:GetAttribute("Axis")`: what an object the client points at holds is the server's own number
+  const fromObject = new Set<string>();
+  const isObject = (a: string) => [...maskedBody.matchAll(new RegExp(`(?<![\\w.])${escapeRe(a)}\\s*:\\s*([A-Za-z_]\\w*)\\s*\\(`, "g"))].some((m) => !STRING_METHODS.has(m[1]));
+  const objectNames = aliases.filter(isObject);
+  if (objectNames.length) {
+    const read = new RegExp(`${idRe(objectNames)}(?:\\s*\\.\\s*[A-Za-z_]\\w*|\\s*:\\s*[A-Za-z_]\\w*\\s*\\([^()]*\\))+`, "g");
+    for (const a of aliases) {
+      if (a === name || objectNames.includes(a)) continue;
+      const defs = [...maskedBody.matchAll(new RegExp(`(?<![\\w.])${escapeRe(a)}\\s*(?::[^=\\n]+)?=(?!=)([^\\n]*)`, "g"))].map((m) => m[1].replace(read, " "));
+      const left = aliases.filter((x) => x !== a && !fromObject.has(x));
+      if (defs.length && (!left.length || defs.every((d) => !new RegExp(idRe(left)).test(d)))) fromObject.add(a);
+    }
+  }
+  const NUM = new RegExp(idRe(valueIds.filter((a) => !fromObject.has(a))));
+  const feedsNumber = (expr: string) => NUM.test(expr) && feeds(expr);
   const numericSinkLine = firstLineWhere(mlines, (l) => {
-    if (!VAL.test(l)) return false;
+    if (!NUM.test(l)) return false;
     const set = /\.(?:WalkSpeed|JumpPower|JumpHeight|Health|MaxHealth|CFrame|Position|Size|Velocity|AssemblyLinearVelocity|Transparency|Volume|PlaybackSpeed|Value)\s*[-+]?=(?!=)(.*)$/.exec(l);
-    if (set && feeds(set[1])) return true;
+    if (set && feedsNumber(set[1])) return true;
     const call = /:(?:TakeDamage|PivotTo|MoveTo|SetPrimaryPartCFrame|ApplyImpulse)\s*\((.*)$|\b(?:task\.)?wait\s*\((.*)$|string\.rep\s*\((.*)$|\btable\.create\s*\((.*)$/.exec(l);
-    return !!call && feeds(call[1] ?? call[2] ?? call[3] ?? call[4] ?? "");
+    return !!call && feedsNumber(call[1] ?? call[2] ?? call[3] ?? call[4] ?? "");
   });
   const loopBoundLine = firstLine(mlines, new RegExp(`\\bfor\\s+\\w+\\s*=\\s*[^,]+,\\s*${ID}`));
   const numeric =
@@ -394,6 +415,9 @@ export function analyzeParam(
   let instanceMethod = false;
   let instanceMutationLine: number | undefined;
   let instanceMutationText: string | undefined;
+  let instanceMutationChild = false;
+  // `local rope = part:FindFirstChild("Rope")`: one child, named by the server
+  const namedChild = new Set([...body.matchAll(new RegExp(`local\\s+([A-Za-z_]\\w*)\\s*(?::[^=\\n]+)?=[^\\n]*${ID}\\s*:\\s*(?:FindFirstChild|WaitForChild)\\s*\\(\\s*["'][^"']+["'][^\\n]*$`, "gm"))].map((m) => m[1]).filter((n) => !direct.includes(n) || n !== name));
   for (let i = 0; i < mlines.length; i++) {
     const l = mlines[i];
     instMethodRe.lastIndex = 0;
@@ -404,6 +428,7 @@ export function analyzeParam(
       if (DESTRUCTIVE_METHODS.has(im[1]) && instanceMutationLine === undefined) {
         instanceMutationLine = i + 1;
         instanceMutationText = lines[i].trim();
+        instanceMutationChild = im[1] === "Destroy" && namedChild.has(/[A-Za-z_]\w*/.exec(im[0])?.[0] ?? "");
       }
     }
     if (instanceMutationLine === undefined) {
@@ -452,12 +477,20 @@ export function analyzeParam(
   const valueAliases = aliases.filter((a) => !containers.has(a) && !lookups.has(a));
   const VID = new RegExp(idRe(valueAliases));
   const localTables = new Set([...maskedBody.matchAll(/local\s+([A-Za-z_]\w*)\s*(?::[^=\n]+)?=\s*\{/g)].map((m) => m[1]));
+  // `local model = hit.target` + `model:FindFirstChild(...)`: `hit` is a client table that holds an object, not an object
+  const clientTables = new Set(valueAliases.filter((a) => {
+    const e = escapeRe(a);
+    if (new RegExp(`(?<![\\w.])${e}\\s*:\\s*[A-Za-z_]`).test(maskedBody) || new RegExp(`typeof\\s*\\(\\s*${e}\\s*\\)\\s*[=~]=\\s*["']Instance`).test(body)) return false;
+    return new RegExp(`(?<![\\w.])${e}\\.\\w+\\s*:\\s*[A-Za-z_]\\w*\\s*\\(`).test(maskedBody) ||
+      [...maskedBody.matchAll(new RegExp(`local\\s+([A-Za-z_]\\w*)\\s*(?::[^=\\n]+)?=\\s*${e}\\.\\w+\\s*$`, "gm"))].some((m) => new RegExp(`(?<![\\w.])${m[1]}\\s*:\\s*[A-Za-z_]`).test(maskedBody));
+  }));
+  const objects = valueAliases.filter((a) => !clientTables.has(a));
   /** The client value itself (not a server value picked with it) is part of this expression. */
   const direct2 = (expr: string) => {
     if (!VID.test(expr)) return false;
     let e = stripServerValues(expr, VID, ctx).replace(/#\s*[\w.]+/g, "");
     // properties and attributes of an object the client points at are the server's own data
-    if (instancey) e = e.replace(new RegExp(`${idRe(valueAliases)}(?:\\s*\\.\\s*[A-Za-z_]\\w*|\\s*:\\s*[A-Za-z_]\\w*\\s*\\([^()]*\\))+`, "g"), " __server__ ");
+    if (instancey && objects.length) e = e.replace(new RegExp(`${idRe(objects)}(?:\\s*\\.\\s*[A-Za-z_]\\w*|\\s*:\\s*[A-Za-z_]\\w*\\s*\\([^()]*\\))+`, "g"), " __server__ ");
     return VID.test(e);
   };
   for (let i = 0; i < mlines.length && economySinkLine === undefined && !boolish; i++) {
@@ -465,12 +498,17 @@ export function analyzeParam(
     const cl = lines[i];
     const assign = /(?<![=~<>])([-+*/]?=)(?!=)/.exec(ml);
     const lhs = assign ? cl.slice(0, assign.index).replace(/^.*\b(?:then|do|else|end)\b|^.*;/, "") : "";
-    const rhs = assign ? ml.slice(assign.index + assign[0].length) : "";
+    // two statements on one line (`a.x = 1 b.y = 2`): stop at the second
+    const rhs = assign ? ml.slice(assign.index + assign[0].length).replace(/(?<=[\w)\]"'}])\s+(?!(?:and|or|not|then|else)\b)[A-Za-z_][\w.[\]]*\s*[-+*/]?=(?!=).*$/, "") : "";
     const root = /^\s*([A-Za-z_]\w*)/.exec(lhs)?.[1];
     const inner = /[.[]/.test(lhs) || (assign && assign[1] !== "=");
     const comparison = /[=~]=|[<>]/.test(rhs) && !/\b(?:and|or)\b/.test(rhs);
     const call = /(?<![\w.:])([A-Za-z_][\w.]*(?:\s*:\s*[A-Za-z_]\w*)?)\s*\(/g;
     if (assign && inner && !comparison && !/^\s*local\b/.test(lhs) && !(root && localTables.has(root)) &&
+      // `request.coins = amount`: filling in the client's own table changes nobody's balance
+      !(assign[1] === "=" && root && valueAliases.includes(root) && !isObject(root) && /^\s*\w+\s*\.\s*\w+\s*$/.test(lhs)) &&
+      // `data.pendingRebirth = request` remembers a choice, it doesn't pay anything
+      !/[.[]\s*["']?(?:pending|selected|requested|chosen)\w*["']?\s*\]?\s*$/i.test(lhs) &&
       (isEcon(lhs) || /leaderstats/i.test(lhs) || /\.Health\s*$/.test(lhs)) && direct2(rhs.replace(/\bend\b.*$/, ""))) {
       economySinkLine = i + 1;
     }
@@ -675,6 +713,7 @@ export function analyzeParam(
     loopBoundLine,
     instanceMutationLine,
     instanceMutationText,
+    instanceMutationChild,
     instanceReadLine,
     stringSinkLine,
     stringSinkText: stringSinkLine ? lines[stringSinkLine - 1].trim() : undefined,

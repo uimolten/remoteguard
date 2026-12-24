@@ -44,6 +44,8 @@ export function scanExposure(scripts: ScriptInput[]): ScanResult {
     }
     // generic: key/token/secret/password variables holding long literals
     for (const m of clean.matchAll(/\b([A-Za-z_]*(?:api_?key|apikey|token|secret|password|passwd|auth|bearer|webhook)[A-Za-z_]*)\s*[=:]\s*(["'])([^"'\n]{16,})\2/gi)) {
+      // asset ids and names are content, not credentials; a real token has digits in it
+      if (/^rbx\w*:\/\//.test(m[3]) || (!/pass/i.test(m[1]) && !/\d/.test(m[3]))) continue;
       if (SECRET_PATTERNS.some(([re]) => new RegExp(re.source).test(m[3]))) continue;
       if (/^(https?:\/\/(?!.*(?:key|token)=))|\s/.test(m[3]) && !/webhook/i.test(m[1])) continue;
       const line = lineAtIndex(src, m.index ?? 0);

@@ -1,6 +1,6 @@
 # RemoteGuard
 
-Security checks for Roblox games you own. RemoteGuard is an MCP server (and a CLI) that finds exploitable `RemoteEvent` / `RemoteFunction` handlers, unfiltered player text, client-chosen teleports, gamepass and admin checks that only run on the client, broken purchase and DataStore code, backdoors and leaked secrets, then suggests minimal patches.
+Security checks for Roblox games you own. RemoteGuard is an MCP server (and a CLI) that finds exploitable `RemoteEvent` / `RemoteFunction` handlers, unfiltered player text, client-chosen teleports, gamepass and admin checks that only run on the client, broken purchase and DataStore code, backdoors and leaked secrets, suggests minimal patches, and replays the same attacks afterwards to show whether the patch worked.
 
 ![Claude Code using RemoteGuard and the Roblox Studio MCP: it audits a shop remote, runs playtest attacks in Studio, confirms a negative price turns 1 coin into 1,000,000,001, and reports the findings](docs/demo-studio.gif)
 
@@ -21,8 +21,10 @@ What it checks:
 7. **Movement and teleports.** Remotes that move the player's character to a position or CFrame the client sent (`CFrame =`, `PivotTo`, `MoveTo`, `SetPrimaryPartCFrame`) with no distance check from where the character is. That's the "fast travel" or "respawn here" remote that lets exploiters teleport past walls and obby stages.
 8. **Client-only checks.** In LocalScripts: gamepass, group, Premium and admin checks that open a door, teleport, give a tool or fire a remote. When the server scripts are scanned too, a remote fired after a client-side gamepass check is matched to its server handler, and reported as high if the server never checks again. Also anti-cheats that kick from a LocalScript, and leaderstat or Backpack changes that never replicate.
 9. **Outgoing HTTP.** Client values in `HttpService` requests: a client-chosen URL (critical), client text pasted into a URL path or query (high), or client text forwarded to a webhook without a rate limit and length cap (medium).
-10. **Playtest attacks.** For remotes, it writes Luau that the AI runs in a **Studio playtest** through the official [Roblox Studio MCP](https://create.roblox.com/docs/studio/mcp). A client script fires crafted arguments, a server probe snapshots state before and after, and `check_run` judges each result.
-11. **Fixes.** `suggest_fix` returns a minimal patch (a diff) that uses small Luau security modules: `RemoteValidator`, `RateLimiter`, `SafeDataStore` and `SafeText`. A fifth module, `MovementGuard`, is offered for server-side speed, fly and noclip checks. RemoteGuard **never edits your scripts**. The AI shows you the patch and applies it only after you approve.
+10. **Timing and logic.** A check followed by a wait before the balance or flag changes (two quick calls both pass), `PromptProductPurchaseFinished` used as proof of purchase, permanent rewards saved from a gamepass check that a free trial also passes, `InvokeClient` without a way out, teleport data trusted as if the server wrote it, speed checks that read `WalkSpeed` on the server, admins recognised by username, and one default-data table shared by every player.
+11. **Client-chosen names.** `stats[statName] += 1` or `Module[action](...)` where the client picks `statName` or `action`.
+12. **Playtest attacks.** For remotes, it writes Luau that the AI runs in a **Studio playtest** through the official [Roblox Studio MCP](https://create.roblox.com/docs/studio/mcp). A client script fires crafted arguments, a server probe snapshots state before and after, and `check_run` judges each result.
+13. **Fixes and proof.** `suggest_fix` returns a minimal patch (a diff) that uses small Luau security modules: `RemoteValidator`, `RateLimiter`, `SafeDataStore` and `SafeText`. A fifth module, `MovementGuard`, is offered for server-side speed, fly and noclip checks. RemoteGuard **never edits your scripts**. The AI shows you the patch and applies it only after you approve. Then `replay_attacks` fires the attacks that worked again, and `prove_fix` says whether each hole is closed and whether normal use still works.
 
 This server never talks to Studio itself. It only analyses code and generates Luau. The AI client runs that Luau through the Studio MCP, so every attack happens inside a local playtest.
 
@@ -106,14 +108,17 @@ All tools are read-only: they analyse text and return JSON, Markdown, Luau or a 
 |---|---|
 | `plan_audit(mode?, studio?, scope?)` | The step-by-step plan behind the prompts. `mode`: `fix`, `report_only` or `recent_changes`. |
 | `inventory_luau(include_source?, offset?, limit?)` | Read-only Luau (Studio only) that prints JSON listing every script with its path, class and depth inside models, and optionally its source. Paged for big games. |
-| `audit_scripts(inventory_json \| scripts, checks?, compact?, min_severity?, limit?)` | Runs every check over many scripts at once (the whole game). Follows remote handlers across ModuleScripts. |
+| `audit_scripts(inventory_json \| scripts, checks?, validators?, rate_limiters?, previous_ids?, ...)` | Runs every check over many scripts at once (the whole game). Follows remote handlers across ModuleScripts. `validators` and `rate_limiters` name your own helper functions. `previous_ids` (ids from an earlier audit) adds what is new, fixed and remaining. |
 | `audit_remote(handler_code, remote_name, compact?)` | Static audit of the handler(s) for one remote. |
 | `scan_backdoors(...)`, `scan_exposure(...)`, `audit_datastore(...)`, `scan_client_trust(...)` | One check family each. Same input as `audit_scripts`. Pass server scripts along with LocalScripts to `scan_client_trust` so it can match remotes to their handlers. |
 | `suggest_fix(handler_code, remote_name?, findings?, min_severity?)` | Minimal patch plus unified diff, the steps that need a human decision, the modules to install, and a re-audit of the patched code. |
 | `get_security_module(name)` | Luau source of `RemoteValidator`, `RateLimiter`, `SafeDataStore`, `SafeText` or `MovementGuard`. |
 | `zero_trust_rules()` | The rules RemoteGuard checks against, in plain language. |
 | `generate_attacks(remote_name, handler_code, ...)` | Attack cases plus `server_probe_luau`, `client_attack_luau`, `collect_luau` and `cleanup_luau`. |
-| `check_result(...)` / `check_run(results_json, ...)` | Judge one attack, or a whole run, from before/after state snapshots. |
+| `check_result(...)` / `check_run(results_json, ...)` | Judge one attack, or a whole run, from before/after state snapshots. `check_run` also returns a `replay_case`: the attacks that worked. |
+| `replay_attacks(case_json)` | Takes that `replay_case` and returns Luau that fires exactly those attacks again, plus one normal call, after the patch is applied. |
+| `prove_fix(case_json, results_json)` | Compares the two runs: which attacks are now blocked, which still work, and whether the normal call still does its job. |
+| `secure_remote_template(kind)` | A complete, safe server handler to start from: `buy`, `sell`, `claim`, `equip`, `damage`, `teleport` or `player_text`. |
 | `write_report(findings, ...)` | Markdown report from any mix of static and playtest findings. |
 | `discovery_luau()` | Luau that lists every remote and every script that handles `OnServerEvent` / `OnServerInvoke`. |
 
@@ -126,6 +131,7 @@ The playtest workflow, all through the Studio MCP:
 3. `execute_luau` (Client) with `client_attack_luau`.
 4. `execute_luau` (Server) with `collect_luau`, then pass its output to `check_run`.
 5. Pass the findings to `write_report`. Optionally run `cleanup_luau` (Server), then call `start_stop_play` to stop the playtest.
+6. After you approve and apply a patch: start a new playtest, run the Luau from `replay_attacks` the same way, and pass the output to `prove_fix`.
 
 If the place needs a known starting state between attacks, add a `BindableFunction` named `ServerStorage.__RemoteGuardReset`. The probe calls it with `(player, "attack")` before every attack and `(player, "remote")` between remotes.
 
@@ -168,12 +174,34 @@ The modules are tested in the Luau CLI against mocks (`test/modules.test.ts`). `
 ## CLI and CI
 
 ```text
-remoteguard-mcp scan <folder> [--json] [--fail-on high] [--min-severity low] [--checks remotes,backdoors,exposure,datastore,distance,client] [--compact]
+remoteguard-mcp scan <folder> [--json] [--fail-on high] [--min-severity low] [--checks remotes,backdoors,exposure,datastore,distance,client,logic] [--compact]
+                              [--baseline <file>] [--update-baseline] [--changed <git ref>] [--sarif <file>] [--config <file>]
 remoteguard-mcp fix <file> [--remote <name>]      # prints a diff; never writes files
 remoteguard-mcp module <RemoteValidator|RateLimiter|SafeDataStore|SafeText|MovementGuard>
+remoteguard-mcp template <buy|sell|claim|equip|damage|teleport|player_text>
+remoteguard-mcp init [folder] [--write]           # Claude Code setup for a project; only prints without --write
 ```
 
 `scan` reads every `.lua`/`.luau` file in the folder, skipping `node_modules`, `Packages` and `DevPackages`. It prints a Markdown report, or JSON in the finding format with `--json`. It exits 1 when any finding is at or above `--fail-on` (default `high`), 0 otherwise, and 2 on usage errors. If the folder has a Rojo `default.project.json`, files are mapped to game paths (`src/shared/Config.luau` → `ReplicatedStorage.Shared.Config`), which the exposure check needs to know what clients can read. The `client` check treats `*.client.luau` files (Rojo's naming) as LocalScripts. Remote findings list the playtest attack that would confirm them, marked as not run.
+
+`.d.luau` type files are skipped. `loadstring` and `setfenv` in files the Rojo project doesn't map (test tools) are rated low, since they never run in the game.
+
+**Existing games.** `--update-baseline` saves today's findings to `remoteguard-baseline.json`. After that, `--baseline remoteguard-baseline.json` fails only on new ones. `--changed main` reports only files changed since `main`, but still reads the whole project so values can be followed across modules. `--sarif out.sarif` writes the format GitHub code scanning reads (not tried on GitHub yet).
+
+**Accepting a finding.** Put `-- remoteguard: ignore RULE_NAME why it is fine` on the line or the line above, or `-- remoteguard: ignore-file RULE_NAME why` at the top of the file. The reason is required, ignored findings are counted in the report, and `BACKDOOR_` rules can't be ignored from a comment, because a free model could carry the comment too.
+
+**Project settings** go in `remoteguard.json`:
+
+```json
+{
+  "validators": ["Guard.checkAmount"],
+  "rate_limiters": ["Throttle.allow"],
+  "ignore": [{ "rule": "NO_RATE_LIMIT", "path": "ServerScriptService/Debug", "reason": "only loaded in Studio" }],
+  "fail_on": "high"
+}
+```
+
+**Checking while Claude Code writes.** `npx remoteguard-mcp init . --write` adds the MCP server to `.mcp.json` and a hook to `.claude/settings.json`. After Claude edits a Luau file, the hook scans it and tells Claude about new high and critical findings.
 
 GitHub Actions example (`.github/workflows/remoteguard.yml`):
 
@@ -191,7 +219,7 @@ jobs:
       - name: Scan Luau
         run: |
           status=0
-          npx -y remoteguard-mcp@0.3.0 scan . --fail-on high > remoteguard-report.md || status=$?
+          npx -y remoteguard-mcp@0.4.0 scan . --fail-on high > remoteguard-report.md || status=$?
           cat remoteguard-report.md >> "$GITHUB_STEP_SUMMARY"
           exit $status
 ```
@@ -219,10 +247,11 @@ The step script was tested locally with a fake `GITHUB_STEP_SUMMARY`, not on Git
 
 ## Eval
 
-Everything below comes from hand-written fixtures:
+Most of this comes from hand-written fixtures. For code it was not written for, see [Real games](#real-games).
 
-- [`eval/fixtures`](eval/fixtures): 89 remote handlers. 55 have planted bugs and 34 are safe, several of them modelled on real, well-defended handlers.
-- [`eval/scanners`](eval/scanners): 64 scripts for the backdoor, exposure, DataStore, distance and client-trust checks.
+
+- [`eval/fixtures`](eval/fixtures): 113 remote handlers. 67 have planted bugs and 46 are safe, several of them modelled on real, well-defended handlers.
+- [`eval/scanners`](eval/scanners): 106 scripts for the backdoor, exposure, DataStore, distance, client-trust and logic checks. 59 have a planted bug.
 
 **Tuning** fixtures were written alongside the rules. **Held-out** fixtures were written after the rules were frozen. A false positive is any finding at medium severity or above on a safe fixture.
 
@@ -230,10 +259,10 @@ Everything below comes from hand-written fixtures:
 
 | Set | Vulnerable detected | Bug classes found | Safe with false positives |
 |---|---|---|---|
-| Remotes, tuning | 38/38 | 58/58 | 0/23 |
-| Remotes, held-out | 17/17 | 18/18 | 0/11 |
-| Scanners, tuning | 24/24 | | 0/19 |
-| Scanners, held-out | 11/11 | | 0/10 |
+| Remotes, tuning | 45/45 | 66/66 | 0/32 |
+| Remotes, held-out | 22/22 | 23/23 | 0/14 |
+| Scanners, tuning | 39/39 | | 0/31 |
+| Scanners, held-out | 20/20 | | 0/16 |
 
 These numbers are after fixing what the held-out sets found, so they are not clean held-out numbers:
 
@@ -266,7 +295,16 @@ The three misses were:
 - `h17`: the player parameter was named `reporter`. RemoteGuard didn't recognise it as the player, reported a wrong `MISSING_PLAYER_PARAM` instead, and never checked the webhook call.
 - `hc03`: a fly check written as `AssemblyLinearVelocity.Magnitude > 150`.
 
-All three are fixed. Expect new code in the wild to do worse than the post-fix numbers.
+All three are fixed.
+
+- **Held-out v4** (v0.4.0: 5 vulnerable and 3 safe remotes, 9 vulnerable and 6 safe scanner scripts). Written after the rules were frozen at commit `dbce4d2`, then run. That first run is saved in [eval/holdout-v4/](eval/holdout-v4):
+
+| Held-out v4, first run | Vulnerable detected | Safe with false positives |
+|---|---|---|
+| Remotes | 4/5 (`h33`: damage read from a client table that also holds the target) | 0/3 |
+| Scanners | 9/9 | 1/6 (`hds30`: a failed load that is remembered and not saved) |
+
+Both are fixed. Expect new code in the wild to do worse than the post-fix numbers.
 
 One tuning fixture was relabelled in v0.3.0. `v08` (a remote that sets the character's CFrame to whatever the client sends) used to expect `MISSING_NUMERIC_VALIDATION`. It now expects `CLIENT_SETS_POSITION`, the rule written for exactly that bug, which replaces the numeric finding on that line.
 
@@ -287,7 +325,7 @@ The v0.2.0 checker re-scores the same recording:
 
 This is up from 15/21 in v0.1.0. The only checker change is that material counts (wood, stone, ore) now count as currency, which confirms `h04`. That change was made after seeing the miss.
 
-**No playtest has been run for anything new in v0.2.0 or v0.3.0**, because the sessions that built them had no Studio. That covers the new remote fixtures, the Knit, wrapper, ByteNet, UnreliableRemoteEvent and receipt support, the text, teleport, HTTP and client-trust checks, the SafeText and MovementGuard modules, and the patched handlers. Their static results are above; their dynamic results are still to come.
+**No playtest has been run for anything new in v0.2.0, v0.3.0 or v0.4.0**, because the sessions that built them had no Studio. That covers the new remote fixtures, the Knit, wrapper, ByteNet, UnreliableRemoteEvent and receipt support, the text, teleport, HTTP and client-trust checks, the SafeText and MovementGuard modules, the patched handlers, `replay_attacks` and `prove_fix`, and the timing checks. The secure templates, the security modules and the replay logic are tested in the Luau command line and unit tests, not in Studio. A place for testing them in Studio is in [`lab/`](lab): open `RemoteGuardLab.rbxlx`, press Play, wait about a minute and read the Output window. Their static results are above; their dynamic results are still to come.
 
 The playtest only sees state changes, so it confirms fewer bugs than the static audit and never invents one. Of the 5 misses, 4 change nothing a solo playtest can observe:
 
@@ -306,9 +344,16 @@ For every vulnerable remote fixture, `test/fix.test.ts` checks:
 - The patched code compiles with `luau-compile`.
 - Every safe fixture is left unchanged.
 
-The one exception is `h02` (kick vote): the patch leaves the decision to you. "Passes the audit" is a static check. The patches have not been applied to a real game and play-tested yet.
+The exceptions are `h02` (kick vote) and `h30` (a balance check that belongs in a helper function, before the guild bank is credited): the patch hands those steps to you. "Passes the audit" is a static check. The patches have not been applied to a real game and play-tested yet.
 
-### A real game
+### Real games
+
+38 public Roblox game repositories were scanned: 20 while writing the v0.4.0 rules, 18 only once the rules were frozen. Details are in [eval/REAL_GAMES.md](eval/REAL_GAMES.md).
+
+- **First run on the 18:** 70 critical or high findings. Read by hand, 4 were worth fixing, 8 were right but rated too high, and **58 were wrong**. 45 of those were `loadstring` warnings, nearly all in two projects' offline test tools.
+- **After fixing the causes:** 10 critical or high findings on the same 18 games, and 13 games with none. This is not a clean number, since it comes after reading the findings.
+
+So expect some false alarms on a new game, and read a finding before you change code because of it.
 
 On the author's own game (v0.1.0 run), the only game remote is a well-defended camera-action handler. The static audit reported **0 findings**. 22 playtest attacks (61 calls) changed **no state**: 21 were ok and 1 spam burst was inconclusive.
 
@@ -316,11 +361,13 @@ On the author's own game (v0.1.0 run), the only game remote is a well-defended c
 
 - The static checks are text heuristics over Luau, not a type checker. They follow handler parameters through local aliases, helper functions, forwarders and ModuleScripts passed in the same call (`audit_scripts`, `scan`), but not metatables or dynamic requires.
 - Knit, wrappers and ByteNet-style packets are recognised by common call shapes (`.Client:Method`, `:On("Name", fn)`, `.listen(fn)`). Unusual wrappers may be missed; the plan tells the AI to read those handlers itself.
+- Timing checks (`CHECK_THEN_WAIT`) follow one function and the helpers it calls. A race spread over several remotes is missed.
+- An object the client points at can lead to a wrong finding when a number read from its attributes is passed through several helper functions.
 - Session-locking detection looks for ProfileStore/ProfileService or lock keywords. A custom lock with other names may be reported as missing.
 - Text filtering is recognised when the value goes through `FilterStringAsync`, `SafeText`, or a function whose name contains filter, censor, sanitize or moderate. A display path it doesn't know (for example a ModuleScript that builds the nametag) is missed, and text kept on the server only is not flagged.
 - The client-trust check follows a gate into its `if` block, a guard clause (`if not owns then return end`), or a variable set from a `pcall`. Checks stored in module state or passed through several functions are missed. Matching a client remote to its server handler is by remote name.
 - `CLIENT_SETS_POSITION` only covers remotes that move the player's own character. It can't see noclip or speed hacks, since exploiters do those without any remote; that's what MovementGuard is for.
-- Playtest attacks run with one client. Attacks that need two real players (kick votes, trades) are not covered; a decoy "other player" model stands in. `UnreliableRemoteEvent` payloads over about 900 bytes are dropped by Roblox, so long-string attacks on them may not arrive.
+- Playtest attacks run with one client, so `prove_fix` can only replay what one client can do. Attacks that need two real players (kick votes, trades) are not covered; a decoy "other player" model stands in. `UnreliableRemoteEvent` payloads over about 900 bytes are dropped by Roblox, so long-string attacks on them may not arrive.
 - The probe snapshots the player, their character, the decoy and core container counts, plus any paths you add with `watch`. Effects elsewhere (DataStores, other services) are not seen.
 - Burst attacks are judged against one legitimate call. If that call changes no numeric state, the burst is "inconclusive", not "ok".
 

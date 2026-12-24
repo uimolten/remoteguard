@@ -223,3 +223,18 @@ describe("replay and prove_fix", () => {
     expect(slow.client_attack_luau).toContain("end, SETTLE }");
   });
 });
+
+describe("files the Rojo project does not map", () => {
+  it("rates loadstring in an offline test harness low, and the same code inside the game high", () => {
+    const code = `local f = loadstring(readSource("x"))\nf()\n`;
+    const dir = project({
+      "default.project.json": JSON.stringify({ name: "g", tree: { $className: "DataModel", ServerScriptService: { $path: "src" } } }),
+      "src/Main.server.luau": code,
+      "tests/Harness.luau": code,
+    });
+    const found = JSON.parse(run(["scan", dir, "--json", "--checks", "backdoors"]).out).findings.filter((f: any) => f.rule === "BACKDOOR_LOADSTRING");
+    const at = (p: RegExp) => found.find((f: any) => p.test(f.path)).severity;
+    expect(at(/Main/)).toBe("high");
+    expect(at(/Harness/)).toBe("low");
+  });
+});

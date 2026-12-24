@@ -1,5 +1,5 @@
 import { limiterCall } from "../config.js";
-import { escapeRe } from "../luau/lex.js";
+import { escapeRe, isIfExpression, matchBlockEnd } from "../luau/lex.js";
 import { extractHandlers, remoteLeaf, selectHandlers, type Handler, type ModuleSource } from "../luau/handlers.js";
 import { withImpact } from "./impact.js";
 import { type Finding, SEVERITY_RANK, type Severity, sortFindings } from "../types.js";
@@ -36,6 +36,13 @@ const TIME_CALL = String.raw`(?:os\.clock|os\.time|tick|time|workspace:GetServer
 const LIMIT_WORDS = /\brates?\b|rate_?limit|[a-z]Rate(?![a-z])|\bRateLimit|throttl|cooldown|cool_down|\bcd\b|budget|last(?:Fire|Call|Use|Request|Time|Click|Claim|Action|Attack)|spam|limiter|\btokens\b|bucket/i;
 
 /** Is a clock value compared with an earlier one (not just stored as a timestamp)? */
+/** Pays something out: `coins += 5`, addCoins(...). Setting a label or spending does not. */
+function directGain(body: string): boolean {
+  return [...body.matchAll(/([A-Za-z_][\w.\[\]"']*)\s*\+=/g)].some((m) => isEcon(m[1])) ||
+    [...body.matchAll(/([A-Za-z_][\w.\[\]"']*)\s*=\s*([^\n=][^\n]*)/g)].some((m) => isEcon(m[1]) && /\+/.test(m[2])) ||
+    [...body.matchAll(/\b(?:add|give|grant|award|reward)(\w*)\s*\(/gi)].some((m) => isEcon(m[1]) || !m[1]);
+}
+
 function comparesTime(body: string): boolean {
   const vars = [...body.matchAll(new RegExp(`local\\s+([A-Za-z_]\\w*)\\s*(?::[^=\\n]+)?=\\s*${TIME_CALL}`, "g"))].map((m) => m[1]);
   const T = `(?:${[TIME_CALL + "\\s*\\)", ...vars.map((v) => `(?<![\\w.])${escapeRe(v)}(?!\\w)`)].join("|")})`;
@@ -70,8 +77,31 @@ function rateLimitEvidence(body: string, whole: string, player = "player", calle
 }
 
 /** Only the owner, admins or an allow-list get past the start of this handler. */
+/** Does an admin check inside the handler protect the code at this line (`elseif action == "Admin" then if not isAdmin(player) then return end ...`)? */
+function adminGatedAt(masked: string, clean: string, line: number): boolean {
+  const target = masked.split("\n").slice(0, line).join("\n").length;
+  for (const m of clean.matchAll(/\bif\b[^\n]*?\bthen\b/g)) {
+    const at = m.index!;
+    if (at >= target || masked[at] !== "i") continue;
+    const end = matchBlockEnd(masked, at);
+    if (end > target || !adminGated(clean.slice(at, end))) continue;
+    // still inside the branch the check is in: no `end`, `else` or `elseif` closes it before the target
+    let depth = 0;
+    let open = true;
+    for (const w of masked.slice(end, target).matchAll(/(?<![.:])\b(function|if|do|repeat|end|until|else|elseif)\b/g)) {
+      if (w[1] === "end" || w[1] === "until") depth--;
+      else if (w[1] === "else" || w[1] === "elseif") { if (depth === 0) open = false; }
+      else if (!(w[1] === "if" && isIfExpression(masked, end + w.index!))) depth++;
+      if (depth < 0) open = false;
+      if (!open) break;
+    }
+    if (open) return true;
+  }
+  return false;
+}
+
 function adminGated(body: string): boolean {
-  const who = /\bis_?(?:admin|owner|mod(?:erator)?|staff|dev(?:eloper)?|authorized\w*)\b|is\w*(?:Admin|Owner|Moderator|Staff|Developer|Authori[sz]ed)\w*|GetRankInGroup|GetRoleInGroup|CreatorId|\w*(?:[Aa]dmin|[Ww]hitelist|[Aa]llow[Ll]ist|[Dd]eveloper)\w*\s*\[|table\.find\s*\(\s*\w*(?:[Aa]dmin|[Ww]hitelist|[Aa]llow)\w*/;
+  const who = /\bis_?(?:admin|owner|mod(?:erator)?|staff|dev(?:eloper)?|authorized\w*)\b|is\w*(?:Admin|Owner|Moderator|Staff|Developer|Authori[sz]ed)\w*|GetRankInGroup|GetRoleInGroup|CreatorId|\w*(?:[Aa]dmin|ADMIN|WHITELIST|ALLOWLIST|[Ww]hitelist|[Aa]llow[Ll]ist|[Dd]eveloper)\w*\s*\[|table\.find\s*\(\s*\w*(?:[Aa]dmin|ADMIN|WHITELIST|[Ww]hitelist|[Aa]llow)\w*/;
   // rejects everyone else: `if not isAdmin(player) then ... return`
   for (const m of body.matchAll(/\bif\b([^\n]*?)\bthen\b([\s\S]{0,400}?)\bend\b/g)) {
     if (who.test(m[1]) && /\bnot\b|~=|<|==\s*(?:nil|false)/.test(m[1]) && /\breturn\b/.test(m[2])) return true;
@@ -236,7 +266,7 @@ function auditReceipt(h: Handler, remote: string, resolver?: Resolver): HandlerR
   }
 
   const resolved =
-    /GetPlayerByUserId\s*\(\s*[^)]*PlayerId/.test(all) ||
+    /[Pp]layer(?:By|From)(?:User)?Id\s*\([^\n]*PlayerId/.test(all) ||
     /\.UserId\s*==\s*[\w.]*PlayerId|PlayerId\s*==\s*[\w.]*\.UserId/.test(all) ||
     // local userId = receiptInfo.PlayerId ... GetPlayerByUserId(userId)
     [...all.matchAll(/local\s+([A-Za-z_]\w*)\s*(?::[^=\n]+)?=\s*(?:tostring\s*\(\s*)?[\w.]+\.PlayerId\b/g)].some((m) =>
@@ -475,8 +505,8 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string, res
     const add = (x: Omit<Finding, "remote" | "source">) => {
       if (reported.has(x.rule)) return;
       reported.add(x.rule);
-      if (gated && x.rule !== "CODE_EXECUTION" && SEVERITY_RANK[x.severity] > SEVERITY_RANK.low)
-        x = { ...x, severity: "low", detail: `${x.detail} Only admins get past the check at the top of this handler, so this needs a mistake (or a stolen account) on their side.` };
+      if ((gated || (inHandler && x.line !== undefined && adminGatedAt(h.maskedBody, h.body, x.line - h.startLine + 1))) && x.rule !== "CODE_EXECUTION" && SEVERITY_RANK[x.severity] > SEVERITY_RANK.low)
+        x = { ...x, severity: "low", detail: `${x.detail} Only admins get past the check before this line, so this needs a mistake (or a stolen account) on their side.` };
       findings.push({
         ...x, remote, source: "static", file: where.file,
         detail: inHandler ? x.detail : `${x.detail} (The value reaches this line through \`${where.fn}\`, called from the handler.)`,
@@ -566,7 +596,8 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string, res
       if (f.instanceMutationLine !== undefined && !f.ownershipChecked) {
         add({
           rule: "CLIENT_INSTANCE_TRUST",
-          severity: f.proximityChecked ? "high" : "critical",
+          // removing one named child (`part:FindFirstChild("Rope")`) reaches far less than changing the object itself
+          severity: f.instanceMutationChild ? "medium" : f.proximityChecked ? "high" : "critical",
           title: `Handler modifies an Instance chosen by the client: \`${f.name}\``,
           detail:
             `The client decides which object \`${f.name}\` points to, and the handler changes or destroys it without checking that the caller owns it.` +
@@ -795,7 +826,7 @@ export function auditHandler(h: Handler, remote: string, wholeClean: string, res
     const spends = acting.some((b) => findDecrements(b.clean).some((d) => hasAffordability(b.clean, d.stat)));
     const sev: Severity = gated ? "low"
       : mutates.health ? "high"
-      : mutates.economy ? (spends && !tracked.some((t) => t.some((x) => x.facts.economySinkLine !== undefined)) ? "low" : acting.some((b) => stateGuardEvidence(b.clean)) ? "medium" : "high")
+      : mutates.economy ? (spends && !tracked.some((t) => t.some((x) => x.facts.economySinkLine !== undefined)) ? "low" : !acting.slice(0, 2).some((b) => directGain(b.clean)) || acting.some((b) => stateGuardEvidence(b.clean)) ? "medium" : "high")
       : mutates.any ? "medium" : "low";
     add({
       rule: "NO_RATE_LIMIT",

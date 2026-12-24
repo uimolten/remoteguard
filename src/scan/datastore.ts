@@ -1,12 +1,12 @@
 import { auditSource } from "../audit/audit.js";
-import { escapeRe, matchBlockEnd, matchParen } from "../luau/lex.js";
+import { isIfExpression, escapeRe, matchBlockEnd, matchParen } from "../luau/lex.js";
 import { leafName, makeUnit, type SourceUnit, splitArgs } from "../luau/resolve.js";
 import type { Finding } from "../types.js";
 import { clientOnly, clip, finish, isLibrary, lineAtIndex, lineText, type ScanResult, type ScriptInput } from "./scripts.js";
 
 // HttpService:GetAsync is a web request, not a DataStore call
 const DS_CALL = /(?<![Hh]ttp\w*\s*):\s*(GetAsync|SetAsync|UpdateAsync|IncrementAsync|RemoveAsync|GetSortedAsync)\s*\(/g;
-const SESSION_LOCK = /ProfileService|ProfileStore|Profile\s*:\s*|LoadProfileAsync|StartSessionAsync|SessionLock|sessionLock|session_lock|MemoryStoreService|ActiveSession|\.Session\b|lockedBy|LockedBy/;
+const SESSION_LOCK = /ProfileService|ProfileStore|Profile\s*:\s*|LoadProfileAsync|StartSessionAsync|SessionLock|sessionLock|session_lock|MemoryStoreService|ActiveSession|\.Session\b|lockedBy|LockedBy|[=~]=\s*game\.JobId|JobId\s*[=~]=/;
 
 /** Character ranges covered by pcall(function() ... end) / pcall(store.X, store, ...) / xpcall. */
 function protectedRanges(masked: string, unit: SourceUnit): [number, number][] {
@@ -68,6 +68,8 @@ function defaultsAfterFailedLoad(masked: string, from: number, ok: string, data:
   const HANDLED = /:\s*Kick\s*\(|\berror\s*\(|\w*(?:[Ff]ail|[Ll]oaded|[Cc]anSave|[Dd]oNotSave|[Dd]ontSave|[Ee]rrored)\w*(?:\[[^\]]*\])?\s*=|SetAttribute\s*\(|\bcontinue\b|\bretry|\battempt/;
   const o = escapeRe(ok);
   const d = escapeRe(data);
+  // `loaded[player] = success`: the result is remembered, so the save can look at it
+  if (new RegExp(`[\\w\\])]\\s*(?<![=~<>])=\\s*${o}\\s*(?:$|;|\\n)`, "m").test(rest)) return undefined;
   // `until ok`: retries until it works
   if (new RegExp(`\\buntil\\b[^\\n]*\\b${o}\\b`).test(masked.slice(from, Math.min(masked.length, from + 600))) && !new RegExp(`\\b${o}\\s+or\\b|\\bor\\b`).test(/\buntil\b[^\n]*/.exec(masked.slice(from))?.[0] ?? "")) return undefined;
   for (const m of rest.matchAll(new RegExp(`\\bif\\s+(not\\s+)?${o}\\s+(and\\s+[^\\n]*?)?then\\b|\\bif\\s+${o}\\s*==\\s*false\\s+then\\b`, "g"))) {
@@ -104,7 +106,7 @@ function topLevelElse(block: string): number | undefined {
   for (const m of block.matchAll(/\b(function|if|do|repeat|end|until|else)\b/g)) {
     if (m[1] === "else" && depth === 0) return m.index! + 4;
     if (m[1] === "end" || m[1] === "until") depth--;
-    else if (m[1] !== "else") depth++;
+    else if (m[1] !== "else" && !(m[1] === "if" && isIfExpression(block, m.index!))) depth++;
   }
   return undefined;
 }

@@ -11,7 +11,7 @@ The server is the only thing you control. Everything a client sends, and everyth
 2. **Never take prices, amounts, rewards, damage or results from the client.** The client sends *what it wants* (an item id); the server decides *what it costs and what it gets* from its own tables.
 3. **Client-passed Instances are untrusted pointers.** Check class (\`IsA\`), ownership (an OwnerUserId attribute, or the player's own Backpack/Character), and distance from the player's character. Prefer ids that the server resolves itself.
 4. **Re-check distance and state on the server.** Remotes, ProximityPrompts, ClickDetectors and Touched can all be fired from anywhere by exploit tools. Check reach (\`RemoteValidator.near\` / \`canTarget\`), that the player is alive, the round/phase, cooldowns and ownership.
-5. **Rate-limit every remote per player.** A token bucket (\`RateLimiter\`) that drops extra calls. Don't auto-kick or ban: laggy players send bursts too.
+5. **Rate-limit every remote per player, and change the balance or flag before you wait.** Between a check and \`task.wait\`, a DataStore call or \`InvokeServer\`, a second call passes the same check. A token bucket (\`RateLimiter\`) that drops extra calls. Don't auto-kick or ban: laggy players send bursts too.
 6. **Balances never go negative.** Check \`balance >= cost\` before subtracting, in the same server step.
 7. **DataStores: UpdateAsync, pcall, retries, BindToClose, session locking.** Never save a value the client sent. Never let the client choose a DataStore key. Use \`SafeDataStore\` or a session-locking library such as ProfileStore.
 8. **ProcessReceipt:** look up the buyer with \`GetPlayerByUserId(receipt.PlayerId)\`, grant by \`receipt.ProductId\`, save (in pcall) *before* returning \`PurchaseGranted\`, return \`NotProcessedYet\` on any failure, and remember \`PurchaseId\` so retries don't grant twice.
@@ -21,7 +21,10 @@ The server is the only thing you control. Everything a client sends, and everyth
 12. **Filter all player text others can see.** Pet names, signs, bios, custom chat: run them through \`TextService:FilterStringAsync\` and \`GetNonChatStringForBroadcastAsync\` on the server (\`SafeText\`), and refilter saved text when you show it again. Roblox removes games that don't.
 13. **Clients own their character's movement.** Never move a character to a position the client sent; let it pick a checkpoint id the server looks up. Check speed, flying and noclip on the server (\`MovementGuard\`) and set players back instead of kicking. Anti-cheats in LocalScripts get deleted.
 14. **Don't make web requests the client controls.** No client-chosen URLs; escape (\`HttpService:UrlEncode\`) or allow-list client values in URLs; rate-limit and cap anything forwarded to a webhook.
-15. **Only test your own games, in Studio playtests.** Never attack live servers or other people's games.
+15. **Never let the client pick a name you index with.** \`stats[name] += 1\` and \`Module[action]()\` need an allow-list.
+16. **A closed purchase prompt is not a purchase.** Only ProcessReceipt / BindReceiptHandler proves a developer product was paid for. A gamepass free trial makes \`UserOwnsGamePassAsync\` true, so don't save permanent rewards from it.
+17. **Know admins by UserId**, never by Name or DisplayName, and don't trust teleport data that passed through a client.
+18. **Only test your own games, in Studio playtests.** Never attack live servers or other people's games.
 `;
 
 const SEVERITY_GUIDE = Object.entries(SEVERITY_MEANING)
@@ -55,7 +58,7 @@ export function planAudit(mode: AuditMode = "fix", opts: { studio?: boolean; sco
     );
   }
   steps.push(
-    "Static checks: call `audit_scripts` with the scripts (or the inventory JSON). It runs the remote audit (every handler, including Knit services, networking-library wrappers, ModuleScript handlers and ProcessReceipt), the backdoor scan, the exposure scan, the DataStore audit, the distance checks and the client-trust check (gamepass/admin checks and anti-cheats that only run in LocalScripts) in one go. Pass the LocalScripts too, so client-side checks can be matched with their server handlers. For one area you can use `audit_remote`, `scan_backdoors`, `scan_exposure`, `audit_datastore` or `scan_client_trust` directly.",
+    "Static checks: call `audit_scripts` with the scripts (or the inventory JSON). It runs the remote audit (every handler, including Knit services, networking-library wrappers, ModuleScript handlers and ProcessReceipt), the backdoor scan, the exposure scan, the DataStore audit, the distance checks and the client-trust check (gamepass/admin checks and anti-cheats that only run in LocalScripts), and the timing and logic checks (check-then-wait races, purchases trusted from the wrong signal, admins by name) in one go. If the game has its own validation or cooldown helpers, name them in `validators` and `rate_limiters`. Pass the LocalScripts too, so client-side checks can be matched with their server handlers. For one area you can use `audit_remote`, `scan_backdoors`, `scan_exposure`, `audit_datastore` or `scan_client_trust` directly.",
   );
   if (studio && mode !== "report_only") {
     steps.push(
@@ -70,7 +73,7 @@ export function planAudit(mode: AuditMode = "fix", opts: { studio?: boolean; sco
   if (mode === "fix" || mode === "recent_changes") {
     steps.push(
       `Offer fixes, don't apply them yet: for each handler with findings, call \`suggest_fix\` and show the user the diff, the TODO constants to tune and the \`manual\` steps. ${MODULE_INSTALL} Only after the user approves, apply the patch (Studio MCP script editing, or edit the file in a Rojo project). RemoteGuard never edits scripts itself.`,
-      "After applying, re-run `audit_remote` (or `audit_scripts`) on the patched code and, if Studio is available, the same playtest attacks, and tell the user what is fixed and what still needs their decision.",
+      "After applying, re-run `audit_remote` (or `audit_scripts`) on the patched code and, if Studio is available, start a new playtest, run the Luau from `replay_attacks` with the `replay_case` that `check_run` returned, and pass the output to `prove_fix`. Tell the user what is fixed and what still needs their decision.",
     );
   } else {
     steps.push("Do not change any scripts. End with the ranked report and offer to generate fixes with `suggest_fix` if the user wants them.");

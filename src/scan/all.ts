@@ -53,7 +53,14 @@ function runChecks(scripts: ScriptInput[], checks: readonly Check[], config: Pro
     }
     if (on.has("distance")) findings.push(...auditInteractions(s.source, s.path));
   }
-  if (on.has("backdoors")) findings.push(...scanBackdoors(scripts).findings);
+  if (on.has("backdoors")) {
+    // test harnesses load code with loadstring/setfenv all the time; a file the project doesn't map can't run in the game
+    const outside = new Set(scripts.filter((s) => s.outside_project).map((s) => s.path));
+    findings.push(...scanBackdoors(scripts).findings.map((f) =>
+      outside.has(f.file ?? "") && (f.rule === "BACKDOOR_FENV" || f.rule === "BACKDOOR_LOADSTRING")
+        ? { ...f, severity: "low" as const, detail: `${f.detail} This file is not part of the Rojo project, so it doesn't run in the game.` }
+        : f));
+  }
   if (on.has("exposure")) findings.push(...scanExposure(scripts).findings);
   if (on.has("datastore")) findings.push(...auditDataStores(scripts).findings);
   if (on.has("client")) findings.push(...scanClientTrust(scripts).findings);

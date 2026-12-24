@@ -82,6 +82,41 @@ function topInsertPoint(code: string): number {
  * Windows checkouts and Studio exports often use CRLF. Patch on LF text, then give the
  * patched code and the diff back with the file's own line endings so `git apply` still works.
  */
+/**
+ * The line where the block around `target` first changes something. A balance check belongs before it:
+ * `giveSword(plr); if coins < 50 then return end; coins -= 50` would hand out free swords.
+ * Undefined when a value the subtraction needs is only read after that point.
+ */
+function firstEffect(body: string, target: number): number | undefined {
+  const lines = body.split("\n");
+  const indent = (l: string) => /^\s*/.exec(l)![0].length;
+  const own = indent(lines[target]);
+  let top = target;
+  while (top > 0 && (!lines[top - 1].trim() || indent(lines[top - 1]) >= own)) top--;
+  const names = new Set(lines[target].match(/[A-Za-z_]\w*/g) ?? []);
+  let effect = target;
+  for (let i = top; i < target; i++) {
+    const l = lines[i].trim();
+    if (!l || indent(lines[i]) > own || /^(?:local\b|return\b|end\b|else|\)|\})/.test(l)) continue;
+    // cooldown stamps and debounce flags give nothing away
+    if (/=\s*(?:os\.clock|os\.time|tick|time|workspace:GetServerTimeNow|DateTime\.now)\s*\(|=\s*(?:true|false|nil)\s*;?$/.test(l)) continue;
+    if (/^if\b/.test(l)) {
+      // a guard: nothing inside but a return
+      let e = i;
+      if (!/\bend\b/.test(l)) while (e + 1 < target && indent(lines[e + 1]) > own) e++;
+      const inside = lines.slice(i, e + 1).join("\n").replace(/^[\s\S]*?\bthen\b/, "");
+      if (/^\s*return\b/.test(inside) || /^\s*(?:warn|print)\s*\([^\n]*\n?\s*return\b/.test(inside)) continue;
+    }
+    effect = i;
+    break;
+  }
+  for (let i = effect; i < target; i++) {
+    const m = /^\s*local\s+([\w\s,]+)/.exec(lines[i]);
+    if (m && m[1].split(",").some((n) => names.has(n.trim()))) return undefined;
+  }
+  return effect;
+}
+
 export function suggestFix(code: string, opts: FixOptions = {}): FixResult {
   if (!code.includes("\r\n")) return suggestFixLf(code, opts);
   const r = suggestFixLf(code.replace(/\r\n/g, "\n"), opts);
@@ -518,8 +553,13 @@ function suggestFixLf(code: string, opts: FixOptions): FixResult {
         applied.push({ rule: "NO_RATE_LIMIT", change: `Per-player rate limit: ${perSecond < 1 ? `one call every ${Math.round(1 / perSecond)}s` : `${perSecond}/s`} with bursts of ${burst}. Extra calls are dropped (no kick).` });
       } else if (f.rule === "MISSING_AFFORDABILITY_CHECK") {
         const d = findDecrements(h.body).find((x) => f.evidence && x.text === f.evidence);
-        if (!d) continue;
-        const i = d.line - 1;
+        const at = d && firstEffect(h.body, d.line - 1);
+        if (!d || at === undefined) {
+          // in a helper function, or after something was already handed out: a check in the wrong place makes it worse
+          manual.push({ rule: String(f.rule), severity: f.severity, title: f.title, todo: `${f.fix ?? f.detail} Put the check before anything is given, not just before the subtraction.` });
+          continue;
+        }
+        const i = at;
         const m = /-=\s*(.+?)\s*$/.exec(d.text) ?? /=\s*[\w.[\]"']+\s*-\s*(.+?)\s*$/.exec(d.text);
         if (!m) continue;
         const lead = indentAt(code, bodyLineStarts[i]);

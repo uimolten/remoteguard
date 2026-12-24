@@ -26,7 +26,26 @@ function blank(s: string): string {
   return s.replace(/[^\n]/g, " ");
 }
 
-export function lex(src: string): LexResult {
+type Lexed = LexResult;
+
+/** Every check reads the same scripts: keep recent results. */
+const cache = new Map<string, Lexed>();
+let cachedChars = 0;
+
+export function lex(src: string): Lexed {
+  const hit = cache.get(src);
+  if (hit) return hit;
+  const out = lexSource(src);
+  if (cachedChars + src.length > 40_000_000) {
+    cache.clear();
+    cachedChars = 0;
+  }
+  cache.set(src, out);
+  cachedChars += src.length;
+  return out;
+}
+
+function lexSource(src: string): Lexed {
   let clean = "";
   let masked = "";
   let i = 0;
@@ -102,6 +121,23 @@ const OPENERS = new Set(["function", "if", "do", "repeat"]);
 const CLOSERS = new Set(["end", "until"]);
 
 /**
+ * Is the `if` at idx a Luau if-expression (`local x = if a then b else c`)? Those have no `end`.
+ */
+export function isIfExpression(masked: string, idx: number): boolean {
+  let i = idx - 1;
+  while (i >= 0 && /\s/.test(masked[i])) i--;
+  if (i < 0) return false;
+  if (/[=(,{[+\-*/%^<>~.#]/.test(masked[i])) return true;
+  const word = /[A-Za-z_]\w*$/.exec(masked.slice(Math.max(0, i - 40), i + 1))?.[0];
+  if (word === "return" || word === "and" || word === "or" || word === "not") return true;
+  if (word !== "then" && word !== "else" && word !== "elseif") return false;
+  // `if a then if b then 1 else 2 else 3`: an expression inside an expression, on the same line
+  const line = masked.slice(masked.lastIndexOf("\n", idx - 1) + 1, idx);
+  const outer = /\bif\b/.exec(line);
+  return !!outer && isIfExpression(masked, idx - line.length + outer.index);
+}
+
+/**
  * Given masked source and the index of a `function` keyword, return the index
  * just after the matching `end` (or source length if unbalanced).
  */
@@ -114,6 +150,7 @@ export function matchBlockEnd(masked: string, start: number): number {
     const prev = m.index > 0 ? masked[m.index - 1] : "";
     if (prev === "." || prev === ":") continue; // field / method names
     const w = m[0];
+    if (w === "if" && m.index !== start && isIfExpression(masked, m.index)) continue;
     if (OPENERS.has(w)) depth++;
     else if (CLOSERS.has(w)) {
       depth--;

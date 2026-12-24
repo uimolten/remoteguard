@@ -12,6 +12,8 @@ export interface ScriptInput {
   run_context?: string;
   /** File on disk, when scanned from a folder. */
   disk?: string;
+  /** On disk but in no folder the Rojo project maps, so it never reaches the game (test harness, build tool). */
+  outside_project?: boolean;
   /** Number of ancestors (from the inventory). */
   depth?: number;
   /** Number of Model/Tool/Accessory ancestors (from the inventory). */

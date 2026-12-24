@@ -17,15 +17,17 @@ const MONEY_WRITE = /([A-Za-z_][\w.\[\]"']*)\s*([-+*]?=)(?!=)/g;
 
 /** The function body with nested functions blanked, except ones that run inline (pcall(function() ... end)). */
 function inlineBody(masked: string): string {
-  let out = masked;
+  let out = "";
+  let pos = 0;
   for (const m of masked.matchAll(/\bfunction\b/g)) {
     const at = m.index!;
-    if (out[at] !== "f") continue;
+    if (at < pos) continue;
     if (/\bx?pcall\s*\(\s*$/.test(masked.slice(Math.max(0, at - 12), at))) continue;
     const end = matchBlockEnd(masked, at);
-    out = out.slice(0, at) + masked.slice(at, end).replace(/[^\n]/g, " ") + out.slice(end);
+    out += masked.slice(pos, at) + masked.slice(at, end).replace(/[^\n]/g, " ");
+    pos = end;
   }
-  return out;
+  return out + masked.slice(pos);
 }
 
 function functionsIn(unit: SourceUnit): FnInfo[] {
@@ -59,6 +61,7 @@ interface Race {
 
 /** `if coins < price then return end` ... yield ... `coins -= price`: every call made during the wait passes the check. */
 function findRaces(fn: FnInfo, unit: SourceUnit, resolver: Resolver): Race[] {
+  if (!/\b(?:if|assert)\b/.test(unit.masked.slice(fn.bodyStart, fn.bodyEnd))) return [];
   const masked = inlineBody(unit.masked.slice(fn.bodyStart, fn.bodyEnd));
   const clean = unit.clean.slice(fn.bodyStart, fn.bodyEnd);
   const out: Race[] = [];
@@ -121,6 +124,8 @@ function findRaces(fn: FnInfo, unit: SourceUnit, resolver: Resolver): Race[] {
       if (!w || masked[w.index] === " ") continue;
       const y = firstYieldAfter(condAt + m[0].length, w.index);
       if (!y || LOCK.test(masked.slice(condAt + m[0].length, y.at))) continue;
+      // looked at again after the wait
+      if (new RegExp(`\\b(?:if|elseif)\\b[^\\n]*(?<![\\w.])${f}[^\\n]*\\bthen\\b`).test(clean.slice(y.at, w.index))) continue;
       if (!grants(masked, clean)) continue;
       out.push({
         at: fn.bodyStart + w.index,
@@ -308,7 +313,7 @@ export function scanLogic(scripts: ScriptInput[]): ScanResult {
     }
 
     // ---------- ADMIN_BY_NAME ----------
-    for (const m of clean.matchAll(/\b(?:player|plr|p|speaker|sender)\.(DisplayName|Name)\s*==\s*["'][^"'\n]+["']|\b\w*(?:[Aa]dmin|ADMIN|[Oo]wner|OWNER|[Ss]taff|STAFF|[Mm]oderator|[Ww]hitelist|WHITELIST)\w*\s*\[\s*\w+\.(DisplayName|Name)\s*\]|table\.find\s*\(\s*\w*(?:[Aa]dmin|ADMIN|[Oo]wner|OWNER|[Ss]taff|STAFF|[Mm]oderator|[Ww]hitelist|WHITELIST)\w*\s*,\s*\w+\.(DisplayName|Name)\s*\)/g)) {
+    for (const m of clean.matchAll(/\b(?:player|plr|speaker|sender)\.(DisplayName|Name)\s*==\s*["'][^"'\n]+["']|\b\w*(?:[Aa]dmin|ADMIN|[Oo]wner|OWNER|[Ss]taff|STAFF|[Mm]oderator|[Ww]hitelist|WHITELIST)\w*\s*\[\s*\w+\.(DisplayName|Name)\s*\]|table\.find\s*\(\s*\w*(?:[Aa]dmin|ADMIN|[Oo]wner|OWNER|[Ss]taff|STAFF|[Mm]oderator|[Ww]hitelist|WHITELIST)\w*\s*,\s*\w+\.(DisplayName|Name)\s*\)/g)) {
       if (masked[m.index!] === " ") continue;
       const display = (m[1] ?? m[2] ?? m[3]) === "DisplayName";
       add(m.index!, {
