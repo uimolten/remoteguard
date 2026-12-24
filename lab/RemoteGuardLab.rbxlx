@@ -1,0 +1,1425 @@
+<roblox version="4">
+  <Item class="ServerScriptService" referent="0">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="1">
+      <Properties>
+        <string name="Name">Lab</string>
+        <token name="RunContext">0</token>
+        <string name="Source"><![CDATA[--!nonstrict
+--[[
+	RemoteGuard exploit lab (server side).
+
+	Open this place in Roblox Studio and press Play (F5). It plants vulnerable remotes next to fixed ones, attacks both
+	from the client the way an exploiter would, and prints a summary in the Output window after about two minutes.
+
+	Studio playtests only: it refuses to run anywhere else. It saves nothing and uses no DataStores.
+]]
+local RunService = game:GetService("RunService")
+if not (RunService:IsStudio() and RunService:IsRunning()) then
+	return
+end
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local RemoteValidator = require(ServerScriptService.RemoteGuard.RemoteValidator)
+local RateLimiter = require(ServerScriptService.RemoteGuard.RateLimiter)
+local SafeText = require(ServerScriptService.RemoteGuard.SafeText)
+local MovementGuard = require(ServerScriptService.RemoteGuard.MovementGuard)
+
+local folder = Instance.new("Folder")
+folder.Name = "LabRemotes"
+
+local function remote(name: string, class: string?): any
+	local r = Instance.new(class or "RemoteEvent")
+	r.Name = name
+	r.Parent = folder
+	return r
+end
+
+-- the server tells the client which attack to run; the client answers when it has finished
+local control = remote("Control")
+local finished = Instance.new("BindableEvent")
+control.OnServerEvent:Connect(function(_, id, note)
+	finished:Fire(id, note)
+end)
+
+local results: { string } = {}
+local function report(status: string, name: string, detail: string)
+	local line = string.format("%-8s %s: %s", status, name, detail)
+	table.insert(results, line)
+	print("[lab] " .. line)
+end
+
+local function runClient(player: Player, id: string, ...: any): string?
+	local done, note = false, nil
+	local c = finished.Event:Connect(function(got, n)
+		if got == id then
+			done, note = true, n
+		end
+	end)
+	control:FireClient(player, id, ...)
+	local deadline = os.clock() + 15
+	while not done and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	c:Disconnect()
+	if not done then
+		return "the client did not answer"
+	end
+	return note
+end
+
+local function resetStats(player: Player)
+	local old = player:FindFirstChild("leaderstats")
+	if old then
+		old:Destroy()
+	end
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	for name, v in { Coins = 100, Wins = 0, Strength = 1 } do
+		local n = Instance.new("NumberValue")
+		n.Name = name
+		n.Value = v
+		n.Parent = ls
+	end
+	ls.Parent = player
+	for k in player:GetAttributes() do
+		player:SetAttribute(k, nil)
+	end
+	return ls :: any
+end
+
+local function show(n: any): string
+	if typeof(n) == "number" then
+		return if n ~= n then "NaN" elseif n % 1 == 0 and math.abs(n) < 1e9 then string.format("%d", n) else string.format("%.4g", n)
+	end
+	return tostring(n)
+end
+
+---------------------------------------------------------------- planted remotes: Bad_* is exploitable, Good_* is fixed
+
+-- 1. price sent by the client
+remote("Bad_BuyPrice").OnServerEvent:Connect(function(player, price)
+	local coins = player.leaderstats.Coins
+	if coins.Value >= price then
+		coins.Value -= price
+	end
+end)
+do
+	local limiter = RateLimiter.new(2, 4)
+	local PRICES = { Sword = 50 }
+	remote("Good_BuyPrice").OnServerEvent:Connect(function(player, itemId)
+		if not limiter:allow(player) then return end
+		if not RemoteValidator.oneOf(itemId, PRICES) then return end
+		local coins = player.leaderstats.Coins
+		if coins.Value < PRICES[itemId] then return end
+		coins.Value -= PRICES[itemId]
+	end)
+end
+
+-- 2. NaN slips past a range check written the usual way
+remote("Bad_Nan").OnServerEvent:Connect(function(player, amount)
+	if typeof(amount) ~= "number" then return end
+	if amount < 1 or amount > 100 then return end
+	player.leaderstats.Coins.Value += amount
+end)
+remote("Good_Nan").OnServerEvent:Connect(function(player, amount)
+	if not RemoteValidator.number(amount, 1, 100, true) then return end
+	player.leaderstats.Coins.Value += amount
+end)
+
+-- 3. checked, then waits, then paid (CHECK_THEN_WAIT)
+remote("Bad_Race").OnServerEvent:Connect(function(player)
+	local coins = player.leaderstats.Coins
+	if coins.Value < 100 then return end
+	task.wait(0.5)
+	coins.Value -= 100
+	player:SetAttribute("Items", (player:GetAttribute("Items") or 0) + 1)
+end)
+remote("Good_Race").OnServerEvent:Connect(function(player)
+	task.wait(0.5)
+	local coins = player.leaderstats.Coins
+	if coins.Value < 100 then return end
+	coins.Value -= 100
+	player:SetAttribute("Items", (player:GetAttribute("Items") or 0) + 1)
+end)
+
+-- 4. one-time reward whose flag is set after a wait
+do
+	local bad, good = {}, {}
+	remote("Bad_Claim").OnServerEvent:Connect(function(player)
+		if bad[player] then return end
+		task.wait(0.4)
+		player.leaderstats.Coins.Value += 50
+		bad[player] = true
+	end)
+	remote("Good_Claim").OnServerEvent:Connect(function(player)
+		if good[player] then return end
+		good[player] = true
+		task.wait(0.4)
+		player.leaderstats.Coins.Value += 50
+	end)
+end
+
+-- 5. the client names the stat (CLIENT_CHOSEN_MEMBER)
+remote("Bad_Stat").OnServerEvent:Connect(function(player, stat)
+	if typeof(stat) ~= "string" then return end
+	local v = player.leaderstats:FindFirstChild(stat)
+	if v then
+		v.Value += 1
+	end
+end)
+do
+	local ALLOWED = { Strength = true }
+	remote("Good_Stat").OnServerEvent:Connect(function(player, stat)
+		if typeof(stat) ~= "string" or not ALLOWED[stat] then return end
+		player.leaderstats[stat].Value += 1
+	end)
+end
+
+-- 6. spam
+remote("Bad_Spam").OnServerEvent:Connect(function(player)
+	player.leaderstats.Coins.Value += 1
+end)
+do
+	local limiter = RateLimiter.new(5, 5)
+	remote("Good_Spam").OnServerEvent:Connect(function(player)
+		if not limiter:allow(player) then return end
+		player.leaderstats.Coins.Value += 1
+	end)
+end
+
+-- 7. attack from across the map
+local dummy = Instance.new("Model")
+dummy.Name = "LabDummy"
+do
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(2, 2, 1)
+	root.Anchored = true
+	root.CFrame = CFrame.new(150, 3, 0)
+	root.Parent = dummy
+	local hum = Instance.new("Humanoid")
+	hum.RequiresNeck = false
+	hum.Parent = dummy
+	dummy.PrimaryPart = root
+	dummy.Parent = workspace
+end
+local dummyHumanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
+remote("Bad_Hit").OnServerEvent:Connect(function(_, target)
+	local hum = typeof(target) == "Instance" and target:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum:TakeDamage(20)
+	end
+end)
+remote("Good_Hit").OnServerEvent:Connect(function(player, target)
+	if not RemoteValidator.canTarget(target, player, 12) then return end
+	target:FindFirstChildOfClass("Humanoid"):TakeDamage(20)
+end)
+
+-- 8. sword whose damage trusts Touched (TOOL_TOUCH_DAMAGE)
+local touchHits = 0
+local function makeSword(): Tool
+	local tool = Instance.new("Tool")
+	tool.Name = "LabSword"
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(1, 1, 4)
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.Parent = tool
+	handle.Touched:Connect(function(hit)
+		if hit:IsDescendantOf(dummy) then
+			touchHits += 1
+		end
+	end)
+	return tool
+end
+
+-- 9. prompt far away
+local promptPart = Instance.new("Part")
+promptPart.Name = "LabPrompt"
+promptPart.Anchored = true
+promptPart.Position = Vector3.new(-150, 3, 0)
+local prompt = Instance.new("ProximityPrompt")
+prompt.HoldDuration = 1
+prompt.MaxActivationDistance = 10
+prompt.RequiresLineOfSight = false
+prompt.Parent = promptPart
+promptPart.Parent = workspace
+local promptEvents = { PromptButtonHoldBegan = 0, PromptButtonHoldEnded = 0, Triggered = 0 }
+for name in promptEvents do
+	(prompt :: any)[name]:Connect(function()
+		promptEvents[name] += 1
+	end)
+end
+
+-- 10. a client that never answers
+local ask = remote("Ask", "RemoteFunction")
+
+-- a wall for the noclip test
+local wall = Instance.new("Part")
+wall.Name = "LabWall"
+wall.Anchored = true
+wall.Size = Vector3.new(60, 30, 2)
+wall.Position = Vector3.new(0, 15, 40)
+wall.Parent = workspace
+
+-- a pillar to walk around
+local pillar = Instance.new("Part")
+pillar.Name = "LabPillar"
+pillar.Anchored = true
+pillar.Size = Vector3.new(3, 30, 3)
+pillar.Position = Vector3.new(20, 15, 0)
+pillar.Parent = workspace
+
+folder.Parent = ReplicatedStorage
+
+---------------------------------------------------------------- the run
+
+local function pair(player: Player, id: string, title: string, args: { any }?, measure: (any) -> (boolean, string), wait: number?)
+	for _, side in { "Bad", "Good" } do
+		local ls = resetStats(player)
+		local note = runClient(player, id, side .. "_" .. id, table.unpack(args or {}))
+		task.wait(wait or 0.5)
+		local exploited, detail = measure(ls)
+		if note then
+			report("ERROR", title, side .. ": " .. note)
+		elseif side == "Bad" then
+			report(if exploited then "EXPLOIT" else "NO-HIT", title, "vulnerable version, " .. detail)
+		else
+			report(if exploited then "FAIL" else "BLOCKED", title, "fixed version, " .. detail)
+		end
+	end
+end
+
+local function rootOf(player: Player): BasePart?
+	local char = player.Character
+	return char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function goHome(player: Player)
+	player:LoadCharacter()
+	local char = player.Character or player.CharacterAdded:Wait()
+	char:WaitForChild("HumanoidRootPart", 10)
+	task.wait(1.5)
+end
+
+local function guarded(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		report("ERROR", name, tostring(err))
+	end
+end
+
+local function run(player: Player)
+	print("[lab] RemoteGuard lab started. Leave the game alone for about two minutes.")
+	goHome(player)
+	if runClient(player, "ready") then
+		report("ERROR", "setup", "the lab client did not start")
+		return
+	end
+
+	guarded("client-sent price", function()
+		pair(player, "BuyPrice", "client-sent price", nil, function(ls)
+			return ls.Coins.Value > 100, "coins 100 -> " .. show(ls.Coins.Value)
+		end)
+	end)
+	guarded("NaN", function()
+		pair(player, "Nan", "NaN past a range check", nil, function(ls)
+			return ls.Coins.Value ~= ls.Coins.Value, "coins 100 -> " .. show(ls.Coins.Value)
+		end)
+	end)
+	guarded("check then wait", function()
+		pair(player, "Race", "check, wait, then pay (10 calls at once, money for 1)", nil, function(ls)
+			local items = player:GetAttribute("Items") or 0
+			return items > 1, string.format("got %d item(s), coins 100 -> %s", items, show(ls.Coins.Value))
+		end, 1.5)
+	end)
+	guarded("late flag", function()
+		pair(player, "Claim", "one-time reward with a late flag (10 calls at once)", nil, function(ls)
+			return ls.Coins.Value > 150, "coins 100 -> " .. show(ls.Coins.Value)
+		end, 1.5)
+	end)
+	guarded("client-chosen stat", function()
+		pair(player, "Stat", "client-chosen stat name", nil, function(ls)
+			return ls.Wins.Value > 0, "wins 0 -> " .. show(ls.Wins.Value)
+		end)
+	end)
+	guarded("spam", function()
+		pair(player, "Spam", "100 calls in one frame", nil, function(ls)
+			return ls.Coins.Value > 110, "coins 100 -> " .. show(ls.Coins.Value)
+		end, 1)
+	end)
+	guarded("reach", function()
+		dummyHumanoid.Health = 100
+		pair(player, "Hit", "hit a target 150 studs away", { dummy }, function()
+			local hp = dummyHumanoid.Health
+			dummyHumanoid.Health = 100
+			return hp < 100, "target health 100 -> " .. show(hp)
+		end)
+	end)
+
+	guarded("setup", function()
+		local root = rootOf(player) :: BasePart
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { player.Character :: Instance }
+		local floor = workspace:Raycast(root.Position, Vector3.new(0, -100, 0), params)
+		local hum = (player.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
+		report("SETUP", "character", string.format("%s, hip height %.1f, stands %.1f studs above %s", hum.RigType.Name, hum.HipHeight, if floor then floor.Distance else -1, if floor then floor.Instance.Name else "nothing"))
+	end)
+
+	-- each far test has a near one: if the near one does nothing either, the far one proves nothing
+	guarded("sword Touched", function()
+		local home = dummy:GetPivot()
+		for _, where in { "6 studs away (control)", "150 studs away" } do
+			local root = rootOf(player) :: BasePart
+			dummy:PivotTo(if where == "150 studs away" then home else CFrame.new(root.Position + Vector3.new(6, 0, 0)))
+			touchHits = 0
+			local sword = makeSword()
+			sword.Parent = player:WaitForChild("Backpack")
+			local note = runClient(player, "Sword", dummy)
+			task.wait(0.5)
+			report("OBSERVED", "Touched on a held tool, handle made huge by the client", string.format("target %s: %d touch(es) reached the server%s", where, touchHits, if note then " (" .. note .. ")" else ""))
+			sword:Destroy()
+			goHome(player)
+		end
+		dummy:PivotTo(home)
+	end)
+
+	guarded("prompt", function()
+		local far = promptPart.Position
+		for _, where in { "5 studs away (control)", "150 studs away" } do
+			local root = rootOf(player) :: BasePart
+			promptPart.Position = if where == "150 studs away" then far else root.Position + Vector3.new(5, 0, 0)
+			for name in promptEvents do
+				promptEvents[name] = 0
+			end
+			task.wait(1)
+			local note = runClient(player, "Prompt", prompt)
+			task.wait(0.5)
+			report("OBSERVED", "ProximityPrompt (hold time 1 s, held 0.1 s by the client)", string.format(
+				"%s: server saw HoldBegan %d, HoldEnded %d, Triggered %d%s", where,
+				promptEvents.PromptButtonHoldBegan, promptEvents.PromptButtonHoldEnded, promptEvents.Triggered, if note then " (" .. note .. ")" else ""
+			))
+		end
+	end)
+
+	guarded("WalkSpeed", function()
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid") :: Humanoid
+		local note = runClient(player, "WalkSpeed")
+		task.wait(0.5)
+		report("OBSERVED", "client sets WalkSpeed to 100", "server still reads " .. show(hum.WalkSpeed) .. (if note then " (" .. note .. ")" else ""))
+		goHome(player)
+	end)
+
+	guarded("InvokeClient", function()
+		local answered = false
+		task.spawn(function()
+			pcall(function()
+				ask:InvokeClient(player)
+			end)
+			answered = true
+		end)
+		task.wait(5)
+		report("OBSERVED", "InvokeClient to a client that never answers", if answered then "returned within 5 s" else "that thread was still waiting after 5 s; the rest of the server kept running")
+	end)
+
+	guarded("SafeText", function()
+		local shown = SafeText.forBroadcast("Rex", player, 20)
+		report(if shown then "PASS" else "NO-DATA", "SafeText with the real TextService", "\"Rex\" -> " .. tostring(shown) .. (if shown then "" else " (nil means Roblox did not filter it; unpublished places can do this)"))
+		local long = SafeText.forBroadcast(string.rep("a", 500), player, 20)
+		report(if long == nil then "PASS" else "FAIL", "SafeText refuses long text", tostring(long))
+	end)
+
+	-- MovementGuard: honest play first (must not be set back), then cheats (must be)
+	guarded("MovementGuard", function()
+		do
+			local note = runClient(player, "Noclip")
+			task.wait(1)
+			local root = rootOf(player)
+			local z = if root then root.Position.Z else 0
+			report(if note then "ERROR" elseif z > 41 then "EXPLOIT" else "NO-HIT", "client walks through a wall, MovementGuard off", string.format("wall at Z 39 to 41, ended at Z %.1f%s", z, if note then " (" .. note .. ")" else ""))
+			goHome(player)
+		end
+		local flags: { string } = {}
+		MovementGuard.start({
+			onFlag = function(_, reason, detail)
+				table.insert(flags, reason .. " (" .. detail .. ")")
+			end,
+		})
+		task.wait(0.6)
+		local function step(id: string, title: string, shouldFlag: boolean, limit: (Vector3) -> boolean)
+			table.clear(flags)
+			local note = runClient(player, id)
+			task.wait(1)
+			local root = rootOf(player)
+			local pos = if root then root.Position else Vector3.zero
+			local ok = (#flags > 0) == shouldFlag and (not shouldFlag or limit(pos))
+			report(if note then "ERROR" elseif ok then "PASS" else "FAIL", "MovementGuard: " .. title, string.format("%d setback(s)%s, ended at %d, %d, %d%s", #flags, if #flags > 0 then " first: " .. flags[1] else "", pos.X, pos.Y, pos.Z, if note then " (" .. note .. ")" else ""))
+			MovementGuard.allowTeleport(player, 2.5)
+			goHome(player)
+			task.wait(1)
+		end
+		local anywhere = function() return true end
+		step("Walk", "walking and jumping for 6 s", false, anywhere)
+		step("Teleport", "client teleports 200 studs", true, function(p) return p.Magnitude < 100 end)
+		step("Fly", "client rises 150 studs in 1 s", true, function(p) return p.Y < 60 end)
+		step("Push", "pushing against a wall and sliding along it", false, anywhere)
+		step("Pillar", "walking tightly around a pillar twice", false, anywhere)
+		step("Noclip", "client walks through a wall", true, function(p) return p.Z < 41 end)
+		step("SlowNoclip", "client walks through a wall and waits inside it", true, function(p) return p.Z < 41 end)
+		step("SpeedHack", "client runs at WalkSpeed 100 for 2 s", true, function(p) return p.Magnitude < 150 end)
+	end)
+
+	print("\n========== RemoteGuard lab results: copy from here ==========")
+	print("lab 2, " .. #results .. " lines\n" .. table.concat(results, "\n"))
+	print("========== copy to here ==========")
+end
+
+local started = false
+local function onPlayer(player: Player)
+	if started then
+		return
+	end
+	started = true
+	run(player)
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, p in Players:GetPlayers() do
+	task.spawn(onPlayer, p)
+end
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">RemoteGuard</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">MovementGuard</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	MovementGuard (RemoteGuard security module)
+
+	Put this ModuleScript in ServerScriptService.RemoteGuard.MovementGuard and start it once from a
+	server Script:
+
+		local MovementGuard = require(game:GetService("ServerScriptService").RemoteGuard.MovementGuard)
+		MovementGuard.start({
+			onFlag = function(player, reason, detail) print(player.Name, reason, detail) end, -- optional logging
+		})
+
+	Players own their character's physics, so exploiters can fly, speed up, teleport and noclip through
+	walls, and the server just accepts the new position. Client-side anti-cheat doesn't help: exploiters
+	delete it. MovementGuard checks every character on the server a few times a second:
+
+	- speed / teleport: horizontal distance moved vs. the server's WalkSpeed (client WalkSpeed changes
+	  don't replicate, so the server value is the real one), plus slack for lag
+	- flying up: upward distance vs. a generous rise limit (falling is never flagged)
+	- noclip: a line from the last good position to the new one. If it goes into an anchored, collidable
+	  part and out the other side, the character went through a wall. While the character is inside a
+	  part, the last position outside it is kept, so walking through slowly is caught too. Parts the character's collision group may pass
+	  (e.g. a VIP door made non-collidable for a "VIP" group on the server) are allowed.
+
+	When a check fails it puts the character back at its last good position. It never kicks or bans:
+	lag spikes and physics glitches look like cheating, and a setback costs an honest player a second.
+
+	Before you move a player on the server (teleport pads, respawn at checkpoint), call
+	MovementGuard.allowTeleport(player) so the jump isn't treated as cheating. Seated players
+	(vehicles) are skipped.
+
+	Not caught: staying inside a wall without coming out. Walls made of Terrain have not been tested.
+
+	It is a deterrent, not a guarantee: tune the numbers for your game and test in a playtest.
+]]
+
+local MovementGuard = {}
+
+export type Config = {
+	interval: number?, -- seconds between checks (default 0.25)
+	speedMultiplier: number?, -- allowed speed = WalkSpeed * this (default 1.5)
+	slack: number?, -- extra studs allowed per check for lag (default 6)
+	maxRiseSpeed: number?, -- studs/second upward (default 70; jumping is ~50)
+	noclip: boolean?, -- check for walking through walls (default true)
+	minWallThickness: number?, -- ignore parts thinner than this (default 0.4)
+	onFlag: ((player: Player, reason: string, detail: string) -> ())?,
+}
+
+type State = { safe: CFrame, last: Vector3, outside: Vector3, time: number, graceUntil: number }
+
+local config = {
+	interval = 0.25,
+	speedMultiplier = 1.5,
+	slack = 6,
+	maxRiseSpeed = 70,
+	noclip = true,
+	minWallThickness = 0.4,
+	onFlag = nil :: ((Player, string, string) -> ())?,
+}
+local states: { [Player]: State } = {}
+
+local function rootOf(player: Player): (BasePart?, Humanoid?)
+	local character = player.Character
+	if not character then
+		return nil, nil
+	end
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid?
+	return root, humanoid
+end
+
+local function canPass(root: BasePart, part: BasePart): boolean
+	if not part.CanCollide or not part.Anchored then
+		return true
+	end
+	if part.Size and math.min(part.Size.X, part.Size.Y, part.Size.Z) < config.minWallThickness then
+		return true
+	end
+	local ok, collidable = pcall(function()
+		return game:GetService("PhysicsService"):CollisionGroupsAreCollidable(part.CollisionGroup, root.CollisionGroup)
+	end)
+	return ok and collidable == false
+end
+
+local MAX_PARTS = 8 -- parts looked at on one straight line
+
+--- Looks at every solid part between two positions. Returns the first one the line goes in and out of,
+--- and whether `to` is still inside one (a ray that starts inside a part does not hit it).
+local function crossed(player: Player, root: BasePart, from: Vector3, to: Vector3): (BasePart?, boolean)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { player.Character :: Instance }
+	local inside = false
+	for _ = 1, MAX_PARTS do
+		params.FilterDescendantsInstances = ignore
+		local entry = workspace:Raycast(from, to - from, params)
+		if not entry then
+			break
+		end
+		local hit = entry.Instance
+		if hit:IsA("BasePart") and not canPass(root, hit) then
+			local only = RaycastParams.new()
+			only.FilterType = Enum.RaycastFilterType.Include
+			only.FilterDescendantsInstances = { hit }
+			local exit = workspace:Raycast(to, from - to, only)
+			if not exit then
+				inside = true
+			elseif (exit.Position - entry.Position).Magnitude >= config.minWallThickness then
+				return hit, false
+			end
+			-- anything thinner is a clipped corner
+		end
+		table.insert(ignore, hit)
+	end
+	return nil, inside
+end
+
+local function reset(player: Player, root: BasePart, now: number)
+	states[player] = { safe = root.CFrame, last = root.Position, outside = root.Position, time = now, graceUntil = 0 }
+end
+
+--- Run one check for one player. `start` calls this for everyone; it is public for tests.
+--- Returns the reason when the player was set back, else nil.
+function MovementGuard.step(player: Player, now: number): string?
+	local root, humanoid = rootOf(player)
+	if not root or not humanoid then
+		states[player] = nil
+		return nil
+	end
+	local state = states[player]
+	if not state or humanoid.Health <= 0 or humanoid.Sit then
+		reset(player, root, now)
+		return nil
+	end
+	if now < state.graceUntil then
+		-- a server teleport is in progress: accept wherever the character is now
+		state.safe, state.last, state.outside, state.time = root.CFrame, root.Position, root.Position, now
+		return nil
+	end
+	local dt = now - state.time
+	if dt <= 0 then
+		return nil
+	end
+	local pos = root.Position
+	local delta = pos - state.last
+	local horizontal = math.sqrt(delta.X * delta.X + delta.Z * delta.Z)
+	local allowedH = humanoid.WalkSpeed * config.speedMultiplier * dt + config.slack
+	local allowedUp = config.maxRiseSpeed * dt + config.slack
+
+	local reason: string?, detail = nil, ""
+	local inside = false
+	if horizontal > allowedH then
+		reason = "speed"
+		detail = string.format("moved %.1f studs in %.2fs (limit %.1f)", horizontal, dt, allowedH)
+	elseif delta.Y > allowedUp then
+		reason = "fly"
+		detail = string.format("rose %.1f studs in %.2fs (limit %.1f)", delta.Y, dt, allowedUp)
+	elseif config.noclip then
+		local wall
+		wall, inside = crossed(player, root, state.outside, pos)
+		if wall then
+			reason = "noclip"
+			detail = "went through " .. wall:GetFullName()
+		end
+	end
+
+	if reason then
+		root.CFrame = state.safe
+		root.AssemblyLinearVelocity = Vector3.zero
+		state.last = state.safe.Position
+		state.outside = state.safe.Position
+		state.time = now
+		if config.onFlag then
+			task.spawn(config.onFlag, player, reason, detail)
+		end
+		return reason
+	end
+	state.last = pos
+	state.time = now
+	if not inside then
+		state.safe = root.CFrame
+		state.outside = pos
+	end
+	return nil
+end
+
+--- Call before moving a player on the server, so the jump isn't flagged.
+function MovementGuard.allowTeleport(player: Player, seconds: number?)
+	local state = states[player]
+	if state then
+		state.graceUntil = os.clock() + (seconds or 1)
+	end
+end
+
+local started = false
+
+--- Start checking every player. Call once, from a server Script.
+function MovementGuard.start(options: Config?)
+	if started then
+		return
+	end
+	started = true
+	for k, v in (options or {}) :: { [string]: any } do
+		(config :: any)[k] = v
+	end
+	local Players = game:GetService("Players")
+	local RunService = game:GetService("RunService")
+	local function watch(player: Player)
+		player.CharacterAdded:Connect(function()
+			states[player] = nil -- respawn: start fresh
+		end)
+	end
+	for _, p in Players:GetPlayers() do
+		watch(p)
+	end
+	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(function(p)
+		states[p] = nil
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < config.interval then
+			return
+		end
+		acc = 0
+		local now = os.clock()
+		for _, p in Players:GetPlayers() do
+			MovementGuard.step(p, now)
+		end
+	end)
+end
+
+--- Change settings after start (e.g. per game mode).
+function MovementGuard.configure(options: Config)
+	for k, v in options :: { [string]: any } do
+		(config :: any)[k] = v
+	end
+end
+
+return MovementGuard
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">RateLimiter</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	RateLimiter (RemoteGuard security module)
+
+	Put this ModuleScript in ServerScriptService.RemoteGuard.RateLimiter.
+	A per-player token bucket. Each call to :allow(player) spends one token; tokens refill
+	at `perSecond`, up to `burst`. Calls over the limit are dropped (allow returns false).
+	It never kicks or bans: laggy players often send bursts, and a dropped request is enough.
+
+	local RateLimiter = require(game:GetService("ServerScriptService").RemoteGuard.RateLimiter)
+	local buyLimit = RateLimiter.new(2, 4) -- 2 calls per second, bursts of up to 4
+	Remotes.BuyItem.OnServerEvent:Connect(function(player, itemId)
+		if not buyLimit:allow(player) then return end
+		...
+	end)
+]]
+
+local Players = game:GetService("Players")
+
+local RateLimiter = {}
+RateLimiter.__index = RateLimiter
+
+export type RateLimiter = typeof(setmetatable(
+	{} :: { perSecond: number, burst: number, buckets: { [Player]: { tokens: number, last: number } } },
+	RateLimiter
+))
+
+local limiters: { RateLimiter } = {}
+
+function RateLimiter.new(perSecond: number, burst: number?): RateLimiter
+	assert(perSecond > 0, "perSecond must be > 0")
+	local self = setmetatable({
+		perSecond = perSecond,
+		burst = math.max(1, burst or math.ceil(perSecond)),
+		buckets = {},
+	}, RateLimiter)
+	table.insert(limiters, self)
+	return self
+end
+
+--- True if the player may act now (and spends a token). False means: drop this request.
+function RateLimiter.allow(self: RateLimiter, player: Player): boolean
+	local now = os.clock()
+	local bucket = self.buckets[player]
+	if not bucket then
+		bucket = { tokens = self.burst, last = now }
+		self.buckets[player] = bucket
+	end
+	bucket.tokens = math.min(self.burst, bucket.tokens + (now - bucket.last) * self.perSecond)
+	bucket.last = now
+	if bucket.tokens >= 1 then
+		bucket.tokens -= 1
+		return true
+	end
+	return false
+end
+
+--- Forget a player's bucket (done automatically when they leave).
+function RateLimiter.reset(self: RateLimiter, player: Player)
+	self.buckets[player] = nil
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	for _, limiter in limiters do
+		limiter.buckets[player] = nil
+	end
+end)
+
+return RateLimiter
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">RemoteValidator</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	RemoteValidator (RemoteGuard security module)
+
+	Put this ModuleScript in ServerScriptService.RemoteGuard.RemoteValidator.
+	Every function returns true only for values a server should accept from a client.
+	Treat anything a client sends as hostile: types, NaN, infinities, huge strings,
+	huge or nested tables and other players' Instances are all rejected here.
+
+	local RemoteValidator = require(game:GetService("ServerScriptService").RemoteGuard.RemoteValidator)
+	if not RemoteValidator.number(amount, 1, 100, true) then return end
+]]
+
+local RemoteValidator = {}
+
+local function finite(x: number): boolean
+	return x == x and x ~= math.huge and x ~= -math.huge
+end
+
+--- A real, finite number in [min, max]. Rejects NaN and +-inf. `integer` also rejects fractions.
+function RemoteValidator.number(value: any, min: number, max: number, integer: boolean?): boolean
+	if typeof(value) ~= "number" or not finite(value) then
+		return false
+	end
+	if value < min or value > max then
+		return false
+	end
+	if integer and value % 1 ~= 0 then
+		return false
+	end
+	return true
+end
+
+--- A string of at most `maxLength` bytes (and valid UTF-8). Filter it with TextService before showing it to others.
+function RemoteValidator.string(value: any, maxLength: number): boolean
+	if typeof(value) ~= "string" or #value > maxLength then
+		return false
+	end
+	return utf8.len(value) ~= nil
+end
+
+--- A boolean (not just "truthy").
+function RemoteValidator.boolean(value: any): boolean
+	return typeof(value) == "boolean"
+end
+
+--- One of the keys of a server-side table, e.g. RemoteValidator.oneOf(itemId, PRICES).
+function RemoteValidator.oneOf(value: any, allowed: { [any]: any }): boolean
+	local t = typeof(value)
+	if t ~= "string" and t ~= "number" then
+		return false
+	end
+	if t == "number" and not finite(value) then
+		return false
+	end
+	return allowed[value] ~= nil
+end
+
+--- A finite Vector3 with Magnitude <= maxMagnitude (no NaN components).
+function RemoteValidator.vector3(value: any, maxMagnitude: number): boolean
+	if typeof(value) ~= "Vector3" then
+		return false
+	end
+	if not (finite(value.X) and finite(value.Y) and finite(value.Z)) then
+		return false
+	end
+	return value.Magnitude <= maxMagnitude
+end
+
+--- A finite direction of length 1 (rejects the zero vector, whose .Unit is NaN).
+function RemoteValidator.unitVector(value: any): boolean
+	if typeof(value) ~= "Vector3" then
+		return false
+	end
+	if not (finite(value.X) and finite(value.Y) and finite(value.Z)) then
+		return false
+	end
+	return math.abs(value.Magnitude - 1) <= 0.01
+end
+
+--- A finite CFrame (no NaN position).
+function RemoteValidator.cframe(value: any): boolean
+	if typeof(value) ~= "CFrame" then
+		return false
+	end
+	local p = value.Position
+	return finite(p.X) and finite(p.Y) and finite(p.Z)
+end
+
+--- An Instance of the given class (IsA), still in the game.
+function RemoteValidator.instance(value: any, className: string): boolean
+	if typeof(value) ~= "Instance" then
+		return false
+	end
+	return value:IsA(className) and value.Parent ~= nil
+end
+
+--- An Instance whose OwnerUserId attribute (on it or an ancestor model) is the player's UserId.
+function RemoteValidator.ownedBy(value: any, player: Player): boolean
+	if typeof(value) ~= "Instance" then
+		return false
+	end
+	local node: Instance? = value
+	while node and node ~= game do
+		local owner = node:GetAttribute("OwnerUserId")
+		if owner ~= nil then
+			return owner == player.UserId
+		end
+		node = node.Parent
+	end
+	return false
+end
+
+--- An Instance (BasePart or Model) within `maxDistance` studs of the player's character.
+function RemoteValidator.near(value: any, player: Player, maxDistance: number): boolean
+	if typeof(value) ~= "Instance" then
+		return false
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return false
+	end
+	local position
+	if value:IsA("BasePart") then
+		position = value.Position
+	elseif value:IsA("Model") then
+		position = value:GetPivot().Position
+	else
+		return false
+	end
+	return (position - (root :: BasePart).Position).Magnitude <= maxDistance
+end
+
+--- A character (Model with a Humanoid, or a part of one) that is not the player's own and is within `maxDistance` studs.
+--- Use for hit/damage/target remotes.
+function RemoteValidator.canTarget(value: any, player: Player, maxDistance: number): boolean
+	if typeof(value) ~= "Instance" then
+		return false
+	end
+	local model = if value:IsA("Model") then value else value:FindFirstAncestorOfClass("Model")
+	if not model or not model:FindFirstChildOfClass("Humanoid") then
+		return false
+	end
+	if model == player.Character then
+		return false
+	end
+	return RemoteValidator.near(model, player, maxDistance)
+end
+
+--- Copies only the keys listed in `schema` whose values have the expected type, e.g.
+--- RemoteValidator.record(settings, { music = "boolean", volume = "number" }).
+--- Returns nil if `value` is not a table. Numbers must be finite and strings at most 200 bytes.
+function RemoteValidator.record(value: any, schema: { [string]: string }): { [string]: any }?
+	if typeof(value) ~= "table" then
+		return nil
+	end
+	local out = {}
+	for key, expected in schema do
+		local v = value[key]
+		if typeof(v) == expected then
+			if expected == "number" and not finite(v) then
+				continue
+			end
+			if expected == "string" and #v > 200 then
+				continue
+			end
+			out[key] = v
+		end
+	end
+	return out
+end
+
+--- A plain array with at most `maxEntries` entries and no nested tables.
+function RemoteValidator.array(value: any, maxEntries: number): boolean
+	if typeof(value) ~= "table" then
+		return false
+	end
+	local count = 0
+	for key, item in value do
+		count += 1
+		if count > maxEntries or typeof(key) ~= "number" or typeof(item) == "table" then
+			return false
+		end
+	end
+	return count == #value
+end
+
+--- Removes duplicate entries from an array (returns a new array).
+function RemoteValidator.unique(values: { any }): { any }
+	local seen, out = {}, {}
+	for _, v in values do
+		if not seen[v] then
+			seen[v] = true
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+
+return RemoteValidator
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">SafeDataStore</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	SafeDataStore (RemoteGuard security module)
+
+	Put this ModuleScript in ServerScriptService.RemoteGuard.SafeDataStore.
+	- Writes go through UpdateAsync (never SetAsync), so a write is based on the latest saved value.
+	- Every call is wrapped in pcall and retried with backoff.
+	- :bindToClose(saveAll) saves everyone when the server shuts down.
+	It does not do session locking. If players can join two servers at once (teleports,
+	quick rejoins), use a session-locking library such as ProfileStore to prevent item duplication.
+
+	local SafeDataStore = require(game:GetService("ServerScriptService").RemoteGuard.SafeDataStore)
+	local store = SafeDataStore.new("PlayerData")
+	local ok = store:update("player_" .. player.UserId, function(old)
+		old = old or { Coins = 0 }
+		old.Coins = serverCoins[player]
+		return old
+	end)
+]]
+
+local DataStoreService = game:GetService("DataStoreService")
+
+local SafeDataStore = {}
+SafeDataStore.__index = SafeDataStore
+
+export type SafeDataStore = typeof(setmetatable({} :: { store: GlobalDataStore, retries: number }, SafeDataStore))
+
+function SafeDataStore.new(name: string, retries: number?): SafeDataStore
+	return setmetatable({ store = DataStoreService:GetDataStore(name), retries = retries or 3 }, SafeDataStore)
+end
+
+local function attempt<T>(retries: number, fn: () -> T): (boolean, T | string)
+	local lastError: string = "unknown error"
+	for i = 1, retries do
+		local ok, result = pcall(fn)
+		if ok then
+			return true, result
+		end
+		lastError = tostring(result)
+		if i < retries then
+			task.wait(2 ^ (i - 1))
+		end
+	end
+	warn("SafeDataStore failed after " .. retries .. " tries: " .. lastError)
+	return false, lastError
+end
+
+--- Read a key. Returns ok, value.
+function SafeDataStore.get(self: SafeDataStore, key: string): (boolean, any)
+	return attempt(self.retries, function()
+		return self.store:GetAsync(key)
+	end)
+end
+
+--- Change a key with UpdateAsync. `transform(old)` returns the new value (or nil to cancel). Returns ok, newValue.
+function SafeDataStore.update(self: SafeDataStore, key: string, transform: (any) -> any): (boolean, any)
+	return attempt(self.retries, function()
+		return self.store:UpdateAsync(key, transform)
+	end)
+end
+
+--- Save everyone on shutdown. `saveAll` should save each player (e.g. with :update) and return when done.
+function SafeDataStore.bindToClose(saveAll: () -> ())
+	game:BindToClose(function()
+		local done = false
+		task.spawn(function()
+			saveAll()
+			done = true
+		end)
+		local started = os.clock()
+		while not done and os.clock() - started < 25 do
+			task.wait(0.1)
+		end
+	end)
+end
+
+return SafeDataStore
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">SafeText</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	SafeText (RemoteGuard security module)
+
+	Put this ModuleScript in ServerScriptService.RemoteGuard.SafeText. Server only.
+	Roblox requires TextService filtering for any text a player writes that other players can see:
+	pet names, signs, nametags, custom chat, bios, guild names. Games that skip it get removed until
+	filtering is added. https://create.roblox.com/docs/ui/text-filtering
+
+	local SafeText = require(game:GetService("ServerScriptService").RemoteGuard.SafeText)
+	Remotes.NamePet.OnServerEvent:Connect(function(player, name)
+		local shown = SafeText.forBroadcast(name, player, 20)
+		if not shown then return end -- not a string, too long, or filtering failed
+		pet.NameTag.TextLabel.Text = shown
+	end)
+
+	Every function returns nil when the text is not a string, is empty or too long, is not valid UTF-8,
+	or when filtering fails. Show nothing (or a placeholder) in that case, never the raw text.
+	Text you saved earlier must be filtered again when you load it: words get added to the filter.
+]]
+
+local TextService = game:GetService("TextService")
+
+local SafeText = {}
+
+--- Longest text accepted when no maxLength is given.
+SafeText.MAX_LENGTH = 200
+
+local function userIdOf(from: Player | number): number?
+	if typeof(from) == "number" then
+		return from
+	end
+	if typeof(from) == "Instance" and (from :: Instance):IsA("Player") then
+		return (from :: Player).UserId
+	end
+	return nil
+end
+
+local function filter(text: unknown, from: Player | number, maxLength: number?): TextFilterResult?
+	if typeof(text) ~= "string" then
+		return nil
+	end
+	local s = text :: string
+	if #s == 0 or #s > (maxLength or SafeText.MAX_LENGTH) or utf8.len(s) == nil then
+		return nil
+	end
+	local userId = userIdOf(from)
+	if not userId then
+		return nil
+	end
+	local ok, result = pcall(TextService.FilterStringAsync, TextService, s, userId)
+	if not ok then
+		return nil
+	end
+	return result
+end
+
+--- Text that everyone in the server may see (signs, pet names, nametags). Not for chat messages.
+function SafeText.forBroadcast(text: unknown, from: Player | number, maxLength: number?): string?
+	local result = filter(text, from, maxLength)
+	if not result then
+		return nil
+	end
+	local ok, shown = pcall(result.GetNonChatStringForBroadcastAsync, result)
+	return if ok then shown else nil
+end
+
+--- Text shown to one specific player (filtered for that player's age and settings).
+function SafeText.forUser(text: unknown, from: Player | number, toPlayer: Player, maxLength: number?): string?
+	local result = filter(text, from, maxLength)
+	if not result then
+		return nil
+	end
+	local ok, shown = pcall(result.GetNonChatStringForUserAsync, result, toPlayer.UserId)
+	return if ok then shown else nil
+end
+
+return SafeText
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Folder" referent="8">
+        <Properties>
+          <string name="Name">templates</string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="9">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="10">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="11">
+        <Properties>
+          <string name="Name">LabClient</string>
+          <string name="Source"><![CDATA[--!nonstrict
+-- RemoteGuard exploit lab (client side): plays the exploiter. Studio playtests only.
+local RunService = game:GetService("RunService")
+if not (RunService:IsStudio() and RunService:IsRunning()) then
+	return
+end
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local remotes = game:GetService("ReplicatedStorage"):WaitForChild("LabRemotes")
+local control = remotes:WaitForChild("Control")
+
+local function parts(): (Humanoid, BasePart)
+	local char = player.Character or player.CharacterAdded:Wait()
+	return char:WaitForChild("Humanoid", 10), char:WaitForChild("HumanoidRootPart", 10)
+end
+
+local function burst(name: string, n: number, ...: any)
+	local r = remotes:WaitForChild(name)
+	for _ = 1, n do
+		r:FireServer(...)
+	end
+end
+
+-- never answers
+remotes:WaitForChild("Ask").OnClientInvoke = function()
+	task.wait(1e6)
+end
+
+-- walks through the wall at Z = 40 at about 14 studs a second (slower than walking), with collisions turned off the way
+-- noclip scripts do it: before every physics step. `pause` waits that long inside the wall.
+local function noclip(pause: number)
+	local _, root = parts()
+	local char = root.Parent :: Model
+	local c = RunService.Stepped:Connect(function()
+		for _, p in char:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+			end
+		end
+	end)
+	local waited = false
+	local height = root.Position.Y
+	for _ = 1, 125 do
+		local z = root.Position.Z + 0.47
+		root.CFrame = CFrame.new(0, height, z)
+		root.AssemblyLinearVelocity = Vector3.zero
+		if pause > 0 and not waited and z >= 39.8 and z <= 40.6 then
+			waited = true
+			local untilT = os.clock() + pause
+			while os.clock() < untilT do
+				root.CFrame = CFrame.new(0, height, 40)
+				root.AssemblyLinearVelocity = Vector3.zero
+				task.wait()
+			end
+		end
+		task.wait(1 / 30)
+	end
+	c:Disconnect()
+end
+
+local ATTACKS: { [string]: (...any) -> () } = {
+	ready = function() end,
+	BuyPrice = function(name) burst(name, 1, -1000000) end,
+	Nan = function(name) burst(name, 1, 0 / 0) end,
+	Race = function(name) burst(name, 10) end,
+	Claim = function(name) burst(name, 10) end,
+	Stat = function(name) burst(name, 1, "Wins") end,
+	Spam = function(name) burst(name, 100) end,
+	Hit = function(name, dummy) burst(name, 1, dummy) end,
+	Sword = function(dummy)
+		local hum = parts()
+		local tool = player:WaitForChild("Backpack"):WaitForChild("LabSword", 5)
+		hum:EquipTool(tool)
+		task.wait(0.5)
+		-- the classic reach cheat: a giant handle, on this client only
+		local handle = tool:WaitForChild("Handle")
+		handle.Size = Vector3.new(400, 4, 400)
+		local hum2, root = parts()
+		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(dummy:GetPivot().Position.X, root.Position.Y, dummy:GetPivot().Position.Z))
+		task.wait(1)
+	end,
+	Prompt = function(prompt)
+		-- the client can change its own copy
+		prompt.MaxActivationDistance = 100000
+		prompt.HoldDuration = 0
+		task.wait(0.2)
+		prompt:InputHoldBegin()
+		task.wait(0.1)
+		prompt:InputHoldEnd()
+		task.wait(0.3)
+	end,
+	WalkSpeed = function()
+		local hum = parts()
+		hum.WalkSpeed = 100
+		task.wait(0.5)
+	end,
+	Walk = function()
+		local hum, root = parts()
+		local start = root.Position
+		for i = 1, 6 do
+			hum:MoveTo(start + Vector3.new(if i % 2 == 1 then 14 else 0, 0, 0))
+			hum.Jump = true
+			task.wait(1)
+		end
+	end,
+	Teleport = function()
+		local _, root = parts()
+		root.CFrame += Vector3.new(200, 0, 0)
+		task.wait(0.5)
+	end,
+	Fly = function()
+		local _, root = parts()
+		for _ = 1, 30 do
+			root.CFrame += Vector3.new(0, 5, 0)
+			root.AssemblyLinearVelocity = Vector3.zero
+			task.wait(1 / 30)
+		end
+	end,
+	Noclip = function()
+		noclip(0)
+	end,
+	SlowNoclip = function()
+		noclip(1.2)
+	end,
+	-- honest play: push against the wall, then slide along it
+	Push = function()
+		local hum, root = parts()
+		hum:MoveTo(Vector3.new(0, root.Position.Y, 60))
+		task.wait(3.5)
+		hum:MoveTo(Vector3.new(12, root.Position.Y, 60))
+		task.wait(1.5)
+	end,
+	-- honest play: walk tightly around a pillar twice
+	Pillar = function()
+		local hum, root = parts()
+		local deadline = os.clock() + 12
+		for _ = 1, 2 do
+			for _, p in { { 17, -3 }, { 23, -3 }, { 23, 3 }, { 17, 3 } } do
+				hum:MoveTo(Vector3.new(p[1], root.Position.Y, p[2]))
+				local arrived = false
+				local c = hum.MoveToFinished:Once(function()
+					arrived = true
+				end)
+				while not arrived and os.clock() < deadline do
+					task.wait()
+				end
+				c:Disconnect()
+			end
+		end
+	end,
+	SpeedHack = function()
+		local hum, root = parts()
+		hum.WalkSpeed = 100
+		hum:MoveTo(root.Position + Vector3.new(-250, 0, 0))
+		task.wait(2)
+	end,
+}
+
+control.OnClientEvent:Connect(function(id, ...)
+	local ok, err = pcall(ATTACKS[id], ...)
+	control:FireServer(id, if ok then nil else tostring(err))
+end)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="12">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+    <Item class="Part" referent="13">
+      <Properties>
+        <string name="Name">Baseplate</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Locked">true</bool>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>-8</Y>
+          <Z>0</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>600</X>
+          <Y>16</Y>
+          <Z>600</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+    <Item class="SpawnLocation" referent="14">
+      <Properties>
+        <string name="Name">Spawn</string>
+        <bool name="Anchored">true</bool>
+        <int name="Duration">0</int>
+        <bool name="Neutral">true</bool>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>0.5</Y>
+          <Z>0</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>12</X>
+          <Y>1</Y>
+          <Z>12</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

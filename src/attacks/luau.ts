@@ -391,12 +391,12 @@ export type ClientAttack = AttackCase & { remote_path: string; remote_kind: stri
 
 export function clientScript(o: { attacks: ClientAttack[]; settle: number }): string {
   const paths = [...new Set(o.attacks.map((a) => a.remote_path))];
-  // compact positional rows: { id, remote index, isFunction, count, argc, category, expect, targets, param index, args }
+  // compact positional rows: { id, remote index, isFunction, count, argc, category, expect, targets, param index, args, settle }
   // (descriptions stay on the TypeScript side; check_run merges them back by id)
   const rows = o.attacks
     .map((a) => {
       const fn = a.remote_kind === "RemoteFunction" ? "true" : "false";
-      return `\t{ ${lstr(a.id)}, ${paths.indexOf(a.remote_path) + 1}, ${fn}, ${a.count}, ${a.args.length}, ${lstr(a.category)}, ${lstr(a.expect)}, ${lstr(a.targets)}, ${a.param_index}, function() return ${a.args.length ? a.args.join(", ") : "nil"} end },`;
+      return `\t{ ${lstr(a.id)}, ${paths.indexOf(a.remote_path) + 1}, ${fn}, ${a.count}, ${a.args.length}, ${lstr(a.category)}, ${lstr(a.expect)}, ${lstr(a.targets)}, ${a.param_index}, function() return ${a.args.length ? a.args.join(", ") : "nil"} end, ${a.settle ?? "SETTLE"} },`;
     })
     .join("\n");
   return `--!nonstrict
@@ -427,7 +427,7 @@ ${rows}
 local ATTACKS = {}
 for _, r in ROWS do
 	table.insert(ATTACKS, {
-		id = r[1], remote = REMOTE_PATHS[r[2]], fn = r[3], count = r[4], n = r[5], args = r[10],
+		id = r[1], remote = REMOTE_PATHS[r[2]], fn = r[3], count = r[4], n = r[5], args = r[10], settle = r[11],
 		meta = { remote = REMOTE_PATHS[r[2]], category = r[6], expect = r[7], targets = r[8], param_index = r[9] },
 	})
 end
@@ -475,7 +475,7 @@ for _, a in ATTACKS do
 		while IS_FUNCTION and pending > 0 and os.clock() < deadline do task.wait(0.05) end
 	end
 	fired += sent
-	task.wait(SETTLE)
+	task.wait(a.settle)
 	marker:FireServer("end", a.id, { sent = sent, errors = errors, returns = returns })
 	task.wait(0.05)
 end

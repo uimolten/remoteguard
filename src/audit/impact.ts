@@ -43,6 +43,34 @@ export function impactFor(f: Finding): string {
       return "An exploiter could run any code they want on your server. That's full control of your game.";
     case "MISSING_PLAYER_PARAM":
       return "The handler reads the wrong argument (Roblox passes the Player first), so its checks don't do what you think and the real data is ignored.";
+    case "CLIENT_CHOSEN_MEMBER":
+      return /function/.test(f.title)
+        ? `An exploiter could send the name of any function in that table as ${P(f)} and the server would run it.`
+        : `An exploiter could send "Coins", "Level" or any other field name as ${P(f)} and change it.`;
+    case "CHECK_THEN_WAIT":
+      return "An exploiter could fire this many times in the same moment. Every call passes the check before the first one pays, so they get many rewards for one price.";
+    case "PURCHASE_SIGNAL_TRUSTED":
+      return "An exploiter could tell the server they bought something without paying any Robux, and get it for free.";
+    case "PASS_TRIAL_SAVED":
+      return "If you enable free trials for the pass, players could start a trial, collect the permanent reward, and keep it for free.";
+    case "INVOKE_CLIENT":
+      return "An exploiter could simply never answer. The part of your server that asked them waits forever: a round that never starts, a trade that never ends.";
+    case "TELEPORT_DATA_TRUSTED":
+      return "A player could spend their coins, rejoin with the old teleport data, and have them all back.";
+    case "SERVER_WALKSPEED_CHECK":
+      return "Speed hackers are never caught: their changed WalkSpeed only exists on their own client, so this check always sees the normal value.";
+    case "ADMIN_BY_NAME":
+      return f.severity === "high"
+        ? "Anyone could copy your display name and get your admin powers."
+        : "If this person changes their username, the check stops working for them.";
+    case "SHARED_DEFAULT_TABLE":
+      return "New players share one save table: when one earns or spends coins, it happens to all of them.";
+    case "TOOL_TOUCH_DAMAGE":
+      return "An exploiter could hit players your weapon should not reach, or everyone nearby at once (reach, kill aura).";
+    case "DS_LOAD_FAIL_SAVES_DEFAULTS":
+      return "No exploiter needed: the next Roblox DataStore outage could wipe the progress of everyone who joins during it.";
+    case "DS_UPDATE_IGNORES_OLD":
+      return "A server with old data can overwrite newer progress, which loses items or brings back ones that were already traded away.";
     case "CLIENT_DATASTORE_WRITE":
       return /key/i.test(f.title)
         ? `An exploiter could choose which save slot ${P(f)} points to and overwrite another player's saved data.`
@@ -58,6 +86,7 @@ export function impactFor(f: Finding): string {
     case "MISSING_DISTANCE_CHECK":
       return `An exploiter could ${/damag|hit/i.test(f.detail) ? "hit or kill players anywhere on the map (a \"kill aura\")" : "use this from across the map"} by passing a far-away ${P(f)}.`;
     case "INTERACTION_NO_DISTANCE_CHECK":
+      if (/\(Triggered\)/.test(f.title)) return "An exploiter who is close enough could skip the hold time and take this instantly, over and over.";
       return "An exploiter could trigger this from anywhere on the map (no need to walk to it), for example to farm a reward or hit things far away.";
     case "BACKDOOR_REQUIRE_ASSET_ID":
     case "BACKDOOR_LOADSTRING":

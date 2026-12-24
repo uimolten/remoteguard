@@ -57,9 +57,14 @@ part:Destroy()`)).filter((r) => r.startsWith("CLIENT_INSTANCE_TRUST"))).toEqual(
   });
 
   it("finds a limiter defined in a helper function", () => {
-    const code = `local function allow(p) local now = os.clock() return true end
+    const code = `local last = {} local function allow(p) local now = os.clock() if now - (last[p] or 0) < 1 then return false end last[p] = now return true end
 R.OnServerEvent:Connect(function(player) if not allow(player) then return end print("x") end)`;
     expect(rules(code).filter((r) => r.startsWith("NO_RATE_LIMIT"))).toEqual([]);
+  });
+
+  it("does not count a stored timestamp as a rate limit", () => {
+    const code = `R.OnServerEvent:Connect(function(player) \ndata[player].seenAt = os.time()\ndata[player].Coins += 5\nend)`;
+    expect(rules(code)).toContain("NO_RATE_LIMIT:high");
   });
 
   it("flags subtraction without a balance check", () => {

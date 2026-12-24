@@ -6,6 +6,7 @@ import { scanClientTrust } from "../src/scan/clienttrust.js";
 import { auditDataStores } from "../src/scan/datastore.js";
 import { scanDistance } from "../src/scan/distance.js";
 import { scanExposure } from "../src/scan/exposure.js";
+import { scanLogic } from "../src/scan/logic.js";
 import type { ScanResult, ScriptInput } from "../src/scan/scripts.js";
 import { SEVERITY_RANK } from "../src/types.js";
 import { FP_THRESHOLD } from "./metrics.js";
@@ -18,6 +19,7 @@ export const SCANNERS: Record<string, (s: ScriptInput[]) => ScanResult> = {
   datastore: auditDataStores,
   distance: scanDistance,
   clienttrust: scanClientTrust,
+  logic: scanLogic,
 };
 
 export interface ScannerFixture {

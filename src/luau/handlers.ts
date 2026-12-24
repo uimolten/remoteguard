@@ -1,9 +1,7 @@
-import { escapeRe, lex, lineOf, matchBlockEnd, matchParen } from "./lex.js";
+import { escapeRe, lineOf, matchParen } from "./lex.js";
+import { type FnInfo, leafName, type Located, makeUnit, type ModuleSource, type Param, readFunction, Resolver, type SourceUnit, splitArgs, unitOf } from "./resolve.js";
 
-export interface Param {
-  name: string;
-  annotation?: string;
-}
+export type { ModuleSource, Param } from "./resolve.js";
 
 export interface Handler {
   /**
@@ -35,6 +33,12 @@ export interface Handler {
   bodyEnd: number;
   /** Offset of the statement that connects the handler (for inserting declarations above it). */
   wireStart: number;
+  /** The lexed file the body is in. */
+  unit: SourceUnit;
+  /** Body of the project's own wrapper this handler was registered through (it may rate-limit or validate). */
+  wrapperBody?: string;
+  /** Receipts: the registration itself filters by product id (BindReceiptHandler with a filter). */
+  productChecked?: boolean;
   /** True when the params list was reordered (ByteNet passes data first, player second). */
   reordered?: boolean;
 }
@@ -44,11 +48,8 @@ export interface ExtractResult {
   /** Whole file, comments removed. */
   clean: string;
   masked: string;
-}
-
-export interface ModuleSource {
-  file: string;
-  code: string;
+  /** Looks up functions by name, here and in the other modules. */
+  resolver: Resolver;
 }
 
 export interface ExtractOptions {
@@ -60,110 +61,6 @@ export interface ExtractOptions {
 
 const PLAYERISH = /^(player|plr|p|client|sender|who|user|caller|plyr|ply|requester|source|firer|pl|speaker|_player|_plr|_)$|player|plr/i;
 
-function splitParams(raw: string): Param[] {
-  const out: Param[] = [];
-  let depth = 0;
-  let cur = "";
-  for (const ch of raw) {
-    if ("({[<".includes(ch)) depth++;
-    if (")}]>".includes(ch)) depth--;
-    if (ch === "," && depth === 0) {
-      out.push(parseParam(cur));
-      cur = "";
-    } else cur += ch;
-  }
-  if (cur.trim()) out.push(parseParam(cur));
-  return out.filter((p) => p.name.length > 0);
-}
-
-function parseParam(s: string): Param {
-  const t = s.trim();
-  const idx = t.indexOf(":");
-  if (idx === -1) return { name: t };
-  return { name: t.slice(0, idx).trim(), annotation: t.slice(idx + 1).trim() };
-}
-
-interface FnInfo {
-  params: Param[];
-  fnStart: number;
-  paramsOpen: number;
-  paramsClose: number;
-  bodyStart: number;
-  bodyEnd: number;
-  /** `function X:m(...)` definitions get an implicit `self`. */
-  method: boolean;
-}
-
-/** Parse a `function (...) ... end` starting at the index of the `function` keyword. */
-function readFunction(clean: string, masked: string, fnIdx: number, method = false): FnInfo | null {
-  const open = masked.indexOf("(", fnIdx);
-  if (open === -1) return null;
-  const close = matchParen(masked, open);
-  const end = matchBlockEnd(masked, fnIdx);
-  const params = splitParams(clean.slice(open + 1, close));
-  // body ends before the closing `end`
-  return { params, fnStart: fnIdx, paramsOpen: open, paramsClose: close, bodyStart: close + 1, bodyEnd: Math.max(close + 1, end - 3), method };
-}
-
-interface Located {
-  fn: FnInfo;
-  clean: string;
-  masked: string;
-  file?: string;
-}
-
-function findNamedIn(clean: string, masked: string, name: string): FnInfo | null {
-  const n = escapeRe(name);
-  const leaf = escapeRe(name.split(/[.:]/).pop() ?? name);
-  const patterns: [RegExp, boolean][] = [
-    [new RegExp(`(?:local\\s+)?function\\s+${n}\\s*\\(`), false],
-    [new RegExp(`(?:local\\s+)?${n}\\s*=\\s*function\\s*\\(`), false],
-  ];
-  if (name.includes(".") || name.includes(":")) {
-    // `Handlers.BuyItem` connected, `function Shop.BuyItem` / `function Shop:BuyItem` defined
-    // (the module is often required under a different local name)
-    patterns.push([new RegExp(`function\\s+[A-Za-z_][\\w.]*\\.${leaf}\\s*\\(`), false]);
-    patterns.push([new RegExp(`function\\s+[A-Za-z_][\\w.]*:${leaf}\\s*\\(`), true]);
-    patterns.push([new RegExp(`(?<![\\w.])${leaf}\\s*=\\s*function\\s*\\(`), false]);
-  }
-  for (const [re, method] of patterns) {
-    const m = re.exec(masked);
-    if (m) {
-      const fnIdx = masked.indexOf("function", m.index);
-      const isMethod = method || new RegExp(`function\\s+[\\w.]*:${leaf}\\s*\\(`).test(masked.slice(m.index, m.index + m[0].length + 1));
-      return readFunction(clean, masked, fnIdx, isMethod);
-    }
-  }
-  return null;
-}
-
-class Resolver {
-  private lexed = new Map<string, { clean: string; masked: string }>();
-  constructor(
-    private clean: string,
-    private masked: string,
-    private modules: ModuleSource[] = [],
-  ) {}
-
-  find(name: string): Located | null {
-    const here = findNamedIn(this.clean, this.masked, name);
-    if (here) return { fn: here, clean: this.clean, masked: this.masked };
-    // only qualified names (Module.fn) are looked up in other files: a bare
-    // local name has to be defined in this file
-    if (!/[.:]/.test(name)) return null;
-    for (const mod of this.modules) {
-      let lx = this.lexed.get(mod.file);
-      if (!lx) {
-        lx = lex(mod.code);
-        this.lexed.set(mod.file, lx);
-      }
-      const fn = findNamedIn(lx.clean, lx.masked, name);
-      if (fn) return { fn, clean: lx.clean, masked: lx.masked, file: mod.file };
-    }
-    return null;
-  }
-}
-
 function mkHandler(
   kind: Handler["kind"],
   remoteExpr: string,
@@ -173,7 +70,8 @@ function mkHandler(
   params?: Param[],
   reordered = false,
 ): Handler {
-  const { fn, clean, masked, file } = loc;
+  const { fn, unit } = loc;
+  const { clean, masked, file } = unit;
   return {
     kind,
     remoteExpr,
@@ -189,6 +87,7 @@ function mkHandler(
     bodyStart: fn.bodyStart,
     bodyEnd: fn.bodyEnd,
     wireStart,
+    unit,
     reordered,
   };
 }
@@ -198,7 +97,6 @@ function mkHandler(
  * `return Module:fn(player, ...)` just forwards to another function: audit that one.
  */
 function followForwarder(h: Handler, resolver: Resolver): Handler {
-  if (h.via === "receipt") return h;
   const m = /^\s*(?:return\s+)?([A-Za-z_][\w.]*)([.:])([A-Za-z_]\w*)\s*\(([^()]*)\)\s*;?\s*$/.exec(h.maskedBody);
   if (!m) return h;
   const callArgs = m[4].split(",").map((s) => s.trim()).filter(Boolean);
@@ -209,10 +107,57 @@ function followForwarder(h: Handler, resolver: Resolver): Handler {
   const params = target.fn.params;
   if (params.length < callArgs.length) return h;
   // keep the caller's parameter names for anything the callee does not name
-  return { ...mkHandler(h.kind, h.remoteExpr, target, h.via, h.wireStart), params };
+  return { ...mkHandler(h.kind, h.remoteExpr, target, h.via, h.wireStart), params, wrapperBody: h.wrapperBody };
 }
 
-const EXPR = String.raw`([A-Za-z_][\w]*(?:\s*(?:\.[A-Za-z_]\w*|:WaitForChild\([^)]*\)|:FindFirstChild\([^)]*\)|\[[^\]]*\]))*)`;
+// A remote expression: a name (or a cast in parentheses) followed by fields, indexes and calls such as
+// :WaitForChild("X"), Remotes.event("X"), Net.get("X")
+const EXPR = String.raw`((?:(?<![\w.:])[A-Za-z_]\w*(?:\s*\([^()]*\))?|\((?:[^()\n]|\([^()\n]*\))*\))(?:\s*(?:[.:]\s*[A-Za-z_]\w*(?:\s*\([^()]*\))?|\[[^\]]*\]))*?)`;
+
+/**
+ * A project's own "connect a remote" function: it takes a callback and runs it from OnServerEvent/OnServerInvoke, e.g.
+ *   function Net.onServer(name, handler) Net.get(name).OnServerEvent:Connect(function(player, ...) handler(player, ...) end) end
+ */
+interface Dispatcher {
+  leaf: string;
+  fn: FnInfo;
+  unit: SourceUnit;
+  /** Position of the callback parameter (after self). */
+  cb: number;
+  /** The parameter is a table of callbacks keyed by remote name. */
+  table: boolean;
+  kind: "Event" | "Function";
+}
+
+const dispatcherCache = new WeakMap<SourceUnit, Dispatcher[]>();
+
+function dispatchersOf(unit: SourceUnit): Dispatcher[] {
+  const cached = dispatcherCache.get(unit);
+  if (cached) return cached;
+  const out: Dispatcher[] = [];
+  if (/OnServerEvent|OnServerInvoke/.test(unit.masked)) {
+    for (const fn of unit.defs) {
+      const body = unit.masked.slice(fn.bodyStart, fn.bodyEnd);
+      if (!/\.\s*OnServerEvent\s*:|\.\s*OnServerInvoke\s*=/.test(body)) continue;
+      fn.params.forEach((p, i) => {
+        if (p.name === "..." || PLAYERISH.test(p.name) && !/^(p|source)$/i.test(p.name)) return;
+        const n = escapeRe(p.name);
+        const called = (id: string) =>
+          new RegExp(`OnServerEvent\\s*:\\s*(?:Connect|Once|ConnectParallel)\\s*\\(\\s*${id}\\s*\\)|OnServerInvoke\\s*=\\s*${id}(?![\\w.(])`).test(body) ||
+          [...body.matchAll(new RegExp(`(?<![\\w.:])${id}\\s*\\(\\s*([A-Za-z_]\\w*)|\\bpcall\\s*\\(\\s*${id}\\s*,\\s*([A-Za-z_]\\w*)`, "g"))].some((m) => PLAYERISH.test(m[1] ?? m[2]));
+        const kind = /\.\s*OnServerEvent\s*:/.test(body) ? "Event" as const : "Function" as const;
+        const base = { leaf: leafName(fn.name), fn, unit, cb: i, kind };
+        if (called(n)) out.push({ ...base, table: false });
+        else {
+          const entry = new RegExp(`local\\s+([A-Za-z_]\\w*)\\s*=\\s*${n}\\s*[[.]`).exec(body)?.[1] ?? new RegExp(`for\\s+\\w+\\s*,\\s*([A-Za-z_]\\w*)\\s+in\\s+(?:i?pairs\\s*\\(\\s*)?${n}\\b`).exec(body)?.[1];
+          if (entry && called(escapeRe(entry))) out.push({ ...base, table: true });
+        }
+      });
+    }
+  }
+  dispatcherCache.set(unit, out);
+  return out;
+}
 
 function lineStartOf(text: string, idx: number): number {
   const nl = text.lastIndexOf("\n", idx - 1);
@@ -231,23 +176,29 @@ function lineStartOf(text: string, idx: number): number {
  *   Net:On("Name", function(player, ...))                 (string-named wrappers: On/Connect/Listen/Bind/Handle/SetCallback/...)
  *   packet.listen(function(data, player))                 (ByteNet-style: data first, player second)
  *   MarketplaceService.ProcessReceipt = function(receiptInfo) ... end
+ *   MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, function(receiptInfo) ... end, filter)
  * A handler whose body only forwards to `Module.fn(player, ...)` is replaced by that function.
  * If nothing matches, the first function in the code (or the whole code) is treated as the
  * handler, so a bare handler function can be audited directly (unless opts.noFallback).
  */
 export function extractHandlers(code: string, opts: ExtractOptions = {}): ExtractResult {
-  const { clean, masked } = lex(code);
-  const resolver = new Resolver(clean, masked, opts.modules);
+  const unit = makeUnit(code);
+  const { clean, masked } = unit;
+  const resolver = new Resolver(unit, opts.modules);
   const handlers: Handler[] = [];
-  const here = (fn: FnInfo): Located => ({ fn, clean, masked });
+  const here = (fn: FnInfo): Located => ({ fn, unit });
   const seen = new Set<string>();
+  const ownDispatchers = dispatchersOf(unit);
   const push = (h: Handler) => {
-    const key = `${h.file ?? ""}:${h.bodyStart}:${h.remoteExpr}`;
+    // inside the project's own wrapper: the functions registered through it are audited instead
+    if (!h.file && ownDispatchers.some((d) => h.fnStart > d.fn.bodyStart && h.fnStart < d.fn.bodyEnd)) return;
+    const key = `${h.file ?? ""}:${h.bodyStart}:${remoteLeaf(h.remoteExpr)}`;
     if (seen.has(key)) return;
     seen.add(key);
     handlers.push(followForwarder(h, resolver));
   };
-  const exprAt = (idx: number, len: number) => clean.slice(idx, idx + len).replace(/\s+/g, "");
+  const exprAt = (idx: number, len: number) =>
+    clean.slice(idx, idx + len).replace(/\s+/g, "").replace(/^\((.*?)::[^()]*\)/, "$1");
 
   /** Function literal or named function right after `after`. */
   const fnAfter = (after: number): Located | null => {
@@ -260,6 +211,39 @@ export function extractHandlers(code: string, opts: ExtractOptions = {}): Extrac
   };
 
   let m: RegExpExecArray | null;
+
+  // ---- the project's own wrappers: Net.onServer("Buy", function(player, ...) ... end) ----
+  const dispatchers = resolver.units().flatMap(dispatchersOf);
+  if (dispatchers.length) {
+    const leaves = [...new Set(dispatchers.map((d) => escapeRe(d.leaf)))].join("|");
+    const callRe = new RegExp(String.raw`(?<![\w.:])((?:[A-Za-z_][\w.]*\s*[.:]\s*)?(?:${leaves}))\s*\(`, "g");
+    while ((m = callRe.exec(masked))) {
+      if (/\bfunction\s+$/.test(masked.slice(Math.max(0, m.index - 12), m.index))) continue;
+      const callee = resolver.resolve(m[1].replace(/\s+/g, ""));
+      const d = callee && dispatchers.find((x) => x.fn === callee.fn);
+      if (!d) continue;
+      const open = m.index + m[0].length - 1;
+      const args = splitArgs(masked, open + 1, matchParen(masked, open));
+      const arg = args[d.cb];
+      if (!arg) continue;
+      const at = arg[0] + /^\s*/.exec(masked.slice(arg[0], arg[1]))![0].length;
+      const wrapperBody = d.unit.clean.slice(d.fn.bodyStart, d.fn.bodyEnd);
+      const add = (loc: Located | null, name: string, wire: number) => {
+        if (loc) push({ ...mkHandler(d.kind, name, loc, "wrapper", lineStartOf(masked, wire)), wrapperBody });
+      };
+      if (!d.table) {
+        const str = args.slice(0, d.cb).map(([a, b]) => /^\s*["']([^"']+)["']\s*$/.exec(clean.slice(a, b))?.[1]).find(Boolean);
+        const first = args[0] && d.cb > 0 ? clean.slice(args[0][0], args[0][1]).replace(/\s+/g, "") : "";
+        add(fnAfter(at), str ?? (first || d.leaf), m.index);
+      } else if (masked[at] === "{") {
+        const fields = splitArgs(masked, at + 1, arg[0] + masked.slice(arg[0], arg[1]).lastIndexOf("}"));
+        for (const [a, b] of fields) {
+          const f = /^\s*(?:([A-Za-z_]\w*)|\[\s*["']([^"']+)["']\s*\])\s*=\s*/.exec(clean.slice(a, b));
+          if (f) add(fnAfter(a + f[0].length), f[1] ?? f[2], a + f[0].length);
+        }
+      }
+    }
+  }
 
   // ---- X.OnServerEvent:Connect(...) ----
   const connectRe = new RegExp(EXPR + String.raw`\s*\.\s*OnServerEvent\s*:\s*(?:Connect|Once|ConnectParallel)\s*\(\s*`, "g");
@@ -349,6 +333,18 @@ export function extractHandlers(code: string, opts: ExtractOptions = {}): Extrac
     const loc = fnAfter(m.index + m[0].length);
     if (loc) push(mkHandler("Receipt", "ProcessReceipt", loc, "receipt", lineStartOf(masked, m.index)));
   }
+  // MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, handler, filter?)
+  const bindRe = /:\s*BindReceiptHandler\s*\(/g;
+  while ((m = bindRe.exec(masked))) {
+    const open = m.index + m[0].length - 1;
+    const args = splitArgs(masked, open + 1, matchParen(masked, open));
+    // Robux transfer receipts have no product
+    if (!args[1] || /RobuxTransfer/.test(masked.slice(...args[0]))) continue;
+    const loc = fnAfter(args[1][0] + /^\s*/.exec(masked.slice(...args[1]))![0].length);
+    // a filter with one product id is the product check
+    const filter = args[2] ? masked.slice(...args[2]).trim() : "";
+    if (loc) push({ ...mkHandler("Receipt", "BindReceiptHandler", loc, "receipt", lineStartOf(masked, m.index)), productChecked: /^\{\s*[\w.]+\s*,?\s*\}$/.test(filter) });
+  }
   const fnReceiptRe = /function\s+[A-Za-z_][\w.]*\.ProcessReceipt\s*\(/g;
   while ((m = fnReceiptRe.exec(masked))) {
     const fn = readFunction(clean, masked, m.index);
@@ -364,15 +360,16 @@ export function extractHandlers(code: string, opts: ExtractOptions = {}): Extrac
     else
       handlers.push({
         kind: "Unknown", remoteExpr: "", params: [], body: clean, maskedBody: masked, startLine: 1, via: "fallback",
-        fnStart: 0, paramsOpen: -1, paramsClose: -1, bodyStart: 0, bodyEnd: clean.length, wireStart: 0,
+        fnStart: 0, paramsOpen: -1, paramsClose: -1, bodyStart: 0, bodyEnd: clean.length, wireStart: 0, unit,
       });
   }
-  return { handlers, clean, masked };
+  return { handlers, clean, masked, resolver };
 }
 
 /** Last name segment of a remote expression: `Remotes:WaitForChild("Buy")` -> `Buy`, `Shop.Client.Buy` -> `Buy`. */
 export function remoteLeaf(expr: string): string {
-  const str = /["']([^"']+)["']\)?\s*$/.exec(expr);
+  // the last call's first string: Net.get("Buy"), Remotes:WaitForChild("Buy", 10)
+  const str = /["']([^"']+)["']\]?\s*(?:\)|,[^()"']*\))?\s*$/.exec(expr);
   if (str) return str[1];
   return expr.split(/[.:[\]]/).filter(Boolean).pop() ?? expr;
 }

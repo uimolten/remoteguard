@@ -11,7 +11,7 @@ const vulnerable = fixtures.filter((f) => f.group === "vulnerable");
 const safe = fixtures.filter((f) => f.group === "safe");
 
 /** Fixtures whose remaining high/critical issue needs a game-design decision; they must list it under `manual`. */
-const NEEDS_HUMAN = new Set(["holdout-vulnerable/h02_kick_vote.luau"]);
+const NEEDS_HUMAN = new Set(["holdout-vulnerable/h02_kick_vote.luau", "holdout-vulnerable/h30_network_table.luau"]);
 
 describe("suggest_fix", () => {
   for (const fx of vulnerable) {
@@ -28,6 +28,20 @@ describe("suggest_fix", () => {
       if (r.changed) expect(r.diff).toContain("+++ b/");
     });
   }
+
+  it("checks the balance before anything is given", () => {
+    const code = (give: string) => `game.ReplicatedStorage.BuySword.OnServerEvent:Connect(function(plr)
+\tlocal coins = plr.leaderstats.Coins
+${give}
+\tcoins.Value -= 50
+end)`;
+    const r = suggestFix(code("\tgiveSword(plr)"));
+    expect(r.patched_code.indexOf("coins.Value < 50")).toBeGreaterThan(0);
+    expect(r.patched_code.indexOf("coins.Value < 50")).toBeLessThan(r.patched_code.indexOf("giveSword(plr)"));
+    // the price is only known after the gift: a person has to reorder it
+    const late = suggestFix(code("\tgiveSword(plr)\n\tlocal price = getPrice()").replace("50", "price"));
+    expect(late.manual.map((m) => m.rule)).toContain("MISSING_AFFORDABILITY_CHECK");
+  });
 
   for (const fx of safe) {
     it(`leaves safe ${fx.file} unchanged`, () => {

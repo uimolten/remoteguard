@@ -28,8 +28,12 @@ function codeHits(src: string): Hit[] {
   // require(<number>) loads a module by asset id from the website at runtime
   const req = /\brequire\s*\(\s*(\d{5,}|0[xX][0-9a-fA-F]{4,}|tonumber\s*\(|[\d\s+\-*/%().]{8,}\))/g;
   while ((m = req.exec(clean))) {
+    // `local ZonePlus = require(4664437268)`: a plain id kept in a named local is how published libraries are loaded.
+    // It has the same risk (the owner can change the code), but it isn't hidden.
+    const library = /^\s*local\s+[A-Za-z_]\w{3,}\s*=\s*$/.test(clean.slice(clean.lastIndexOf("\n", m.index) + 1, m.index)) && /^\d+$/.test(m[1]) &&
+      /^require\s*\(\s*\d+\s*\)\s*(?:\n|$|;)/.test(clean.slice(m.index));
     hits.push({
-      rule: "BACKDOOR_REQUIRE_ASSET_ID", severity: "critical", index: m.index,
+      rule: "BACKDOOR_REQUIRE_ASSET_ID", severity: library ? "high" : "critical", index: m.index,
       title: "require() of a numeric asset id",
       detail: "Loads a ModuleScript from the Roblox website by asset id when the game runs. Its code can change at any time and is not in your place. This is the most common free-model backdoor.",
       fix: "Delete the line (and the script if it came from a free model). If you really use a published module, copy its source into your game instead.",
@@ -110,6 +114,8 @@ function codeHits(src: string): Hit[] {
 
 export function scanBackdoors(scripts: ScriptInput[]): ScanResult {
   const findings: Finding[] = [];
+  /** Server scripts deep inside models, grouped by the outermost model: one "look at this" per model. */
+  const buried = new Map<string, string[]>();
   for (const s of scripts) {
     const hits = codeHits(s.source ?? "");
     const segs = s.path.replace(/^game\./, "").split(".");
@@ -119,7 +125,8 @@ export function scanBackdoors(scripts: ScriptInput[]): ScanResult {
     const inModels = s.inside_models ?? (MODEL_SERVICES.has(svc) && depth >= 2 ? 1 : 0);
     const cls = classOf(s);
     const disguised = cls !== "ModuleScript" && segs.length > 1 && DISGUISE.test(name);
-    const deep = inModels >= 1 && depth >= 4 && MODEL_SERVICES.has(svc);
+    // without the inventory's model count, folders look like models: only trust the path in Workspace
+    const deep = depth >= 4 && MODEL_SERVICES.has(svc) && (s.inside_models !== undefined ? inModels >= 1 : svc === "Workspace");
 
     for (const h of hits) {
       const line = lineAtIndex(s.source, h.index);
@@ -128,8 +135,13 @@ export function scanBackdoors(scripts: ScriptInput[]): ScanResult {
         remote: s.path, file: s.path, line, evidence: clip(lineText(s.source, line)), source: "static",
       });
     }
-    if (disguised || deep) {
-      // a deep script on its own is common in legit models (vehicles, doors), so it's only a "look at this"
+    if (deep && !disguised && !hits.length) {
+      // a deep script on its own is common in legit models (vehicles, doors), and a ModuleScript only runs if required
+      if (cls === "Script") {
+        const top = segs.slice(0, 2).join(".");
+        buried.set(top, [...(buried.get(top) ?? []), s.path]);
+      }
+    } else if (disguised || deep) {
       const severity: Severity = hits.length ? "critical" : disguised ? "high" : "low";
       findings.push({
         rule: "BACKDOOR_HIDDEN_SCRIPT", severity,
@@ -143,6 +155,15 @@ export function scanBackdoors(scripts: ScriptInput[]): ScanResult {
         remote: s.path, file: s.path, line: 1, source: "static",
       });
     }
+  }
+  for (const [top, paths] of buried) {
+    findings.push({
+      rule: "BACKDOOR_HIDDEN_SCRIPT", severity: "low",
+      title: paths.length === 1 ? `Script buried deep inside ${top}` : `${paths.length} Scripts buried deep inside ${top}`,
+      detail: `${paths.slice(0, 10).join(", ")}${paths.length > 10 ? `, and ${paths.length - 10} more` : ""}. No backdoor pattern was found in them, but free-model backdoors usually hide this deep.`,
+      fix: "Skim them once. Delete scripts you didn't write and can't explain, especially in free models.",
+      remote: paths[0], file: paths[0], line: 1, source: "static",
+    });
   }
   return finish(findings, scripts.length);
 }

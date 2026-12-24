@@ -5,7 +5,12 @@ import { generateAttacks } from "./attacks/generate.js";
 import { discoveryScript, inventoryScript } from "./attacks/luau.js";
 import { checkResult, checkRun, type RunRecord, type State } from "./check/check.js";
 import { suggestFix } from "./fix/fix.js";
+import { compare } from "./baseline.js";
+import { withConfig } from "./config.js";
 import { fromAny, standardize } from "./format.js";
+import { applyIgnores } from "./suppress.js";
+import { makeReplayCase, parseReplayCase, proveFix, replayScripts } from "./replay.js";
+import { template, TEMPLATE_KINDS, TEMPLATES } from "./templates.js";
 import { MODULE_INSTALL, MODULE_NAMES, MODULES, moduleSource } from "./modules.js";
 import { planAudit, planText, ZERO_TRUST_RULES } from "./plan.js";
 import { writeReport } from "./report/report.js";
@@ -17,7 +22,7 @@ import { scanExposure } from "./scan/exposure.js";
 import type { ScriptInput } from "./scan/scripts.js";
 import { SEVERITIES, type Finding } from "./types.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 
 // ---------------- schemas (exported for tests) ----------------
 const luauCode = z.string().min(1).max(500_000).describe("Luau source: a whole Script or just the handler function");
@@ -30,7 +35,13 @@ const remoteName = z
 const compact = z.boolean().optional().describe("Compact output for big games: drops detail/evidence/attack Luau from each finding");
 const minSeverity = z.enum(SEVERITIES).optional().describe("Only return findings at or above this severity");
 
-export const auditRemoteInput = { handler_code: luauCode, remote_name: remoteName, compact };
+const fnNames = z.array(z.string().regex(/^[A-Za-z_]\w*(?:[.:][A-Za-z_]\w*)*(?:[.:]\*)?$/).max(200)).max(100).optional();
+const own = {
+  validators: fnNames.describe('The project\'s own validation functions, e.g. ["Guard.positiveInt", "Check.*"]. Values passed to them count as validated.'),
+  rate_limiters: fnNames.describe('The project\'s own rate limit functions, e.g. ["Throttle.allow"]'),
+};
+
+export const auditRemoteInput = { handler_code: luauCode, remote_name: remoteName, compact, ...own };
 
 const scriptInput = z
   .object({
@@ -233,9 +244,10 @@ export function createServer(): McpServer {
       inputSchema: auditRemoteInput,
       annotations: RO,
     },
-    async ({ handler_code, remote_name, compact }) => {
-      const r = auditRemote(handler_code, remote_name);
-      return json({ remote: r.remote, handlers: r.handlers, ...standardize(r.findings, { compact }) });
+    async ({ handler_code, remote_name, compact, validators, rate_limiters }) => {
+      const r = withConfig({ validators, rate_limiters }, () => auditRemote(handler_code, remote_name));
+      const { findings, ignored } = applyIgnores(r.findings, handler_code);
+      return json({ remote: r.remote, handlers: r.handlers, ...standardize(findings, { compact }), ...(ignored.length ? { ignored } : {}) });
     },
   );
 
@@ -244,12 +256,29 @@ export function createServer(): McpServer {
     {
       title: "Audit many scripts at once (whole game)",
       description:
-        "Runs every check over a set of scripts: remote handlers (incl. handlers in ModuleScripts), backdoors, exposed secrets, DataStore/receipt economy, distance checks, client-only checks. " +
+        "Runs every check over a set of scripts: remote handlers (incl. handlers in ModuleScripts), backdoors, exposed secrets, DataStore/receipt economy, distance checks, client-only checks, server logic (check-then-wait races, faked purchase events, teleport data). " +
         "Pass `inventory_json` from inventory_luau, or `scripts` [{path, source, class?}]. `checks` narrows it. Use compact=true and min_severity for big games.",
-      inputSchema: { ...scriptsInput, checks: z.array(z.enum(CHECKS)).optional().describe("Default: all") },
+      inputSchema: {
+        ...scriptsInput,
+        ...own,
+        checks: z.array(z.enum(CHECKS)).optional().describe("Default: all"),
+        previous_ids: z.array(z.string().max(300)).max(5000).optional().describe("Finding ids from an earlier audit. Adds `compared`: what is new, fixed and remaining."),
+      },
       annotations: RO,
     },
-    async (a) => scanTool((s) => auditScripts(s, a.checks ?? CHECKS))(a),
+    async (a) => {
+      const scripts = loadScripts(a);
+      if (typeof scripts === "string") return fail(scripts);
+      const r = auditScripts(scripts, a.checks ?? CHECKS, { validators: a.validators, rate_limiters: a.rate_limiters });
+      const cmp = a.previous_ids && compare(a.previous_ids, standardize(r.findings).findings);
+      return json({
+        scripts_scanned: r.scripts_scanned,
+        ...standardize(r.findings, a),
+        ...(r.ignored.length ? { ignored: r.ignored } : {}),
+        ...(cmp ? { compared: { new: cmp.new.map((f) => f.id), fixed: cmp.fixed, remaining: cmp.remaining.map((f) => f.id) } } : {}),
+        handlers: r.handlers,
+      });
+    },
   );
 
   server.registerTool(
@@ -388,7 +417,8 @@ export function createServer(): McpServer {
       title: "Judge a whole attack run",
       description:
         "Takes the JSON from collect_luau and runs check_result on every attack, using the baseline call to judge spam bursts. " +
-        "Returns per-attack verdicts plus `findings` (standard format) ready for write_report.",
+        "Returns per-attack verdicts plus `findings` (standard format) ready for write_report, and `replay_case` when attacks got through: " +
+        "save it (e.g. as a JSON file next to the project) and use replay_attacks + prove_fix after the fix.",
       inputSchema: checkRunInput,
       annotations: RO,
     },
@@ -403,8 +433,67 @@ export function createServer(): McpServer {
         (attacks ?? []).map((a) => [a.id, { description: a.description as string | undefined, fire_luau: a.fire_luau as string | undefined }]),
       );
       const r = checkRun(parsed, regexes(ignore_keys), details);
-      return json({ ...r, findings: standardize(r.findings).findings });
+      const replay_case = makeReplayCase(r, (attacks ?? []) as never);
+      return json({ ...r, findings: standardize(r.findings).findings, ...(replay_case ? { replay_case } : {}) });
     },
+  );
+
+  server.registerTool(
+    "replay_attacks",
+    {
+      title: "Fire the same attacks again after a fix",
+      description:
+        "Takes a `replay_case` from check_run (the normal call plus every attack that got through) and returns the Luau to run exactly those attacks again in a new Studio playtest. " +
+        "Use it after the user approved and applied a fix, then judge the result with prove_fix. Also good as a regression test before each release.",
+      inputSchema: {
+        case_json: z.string().min(2).max(5_000_000).describe("The replay_case object from check_run, as JSON"),
+        watch: z.array(z.string().max(300)).max(20).optional().describe("Extra instance paths to snapshot (use the same ones as the first run)"),
+      },
+      annotations: RO,
+    },
+    async ({ case_json, watch }) => {
+      try {
+        return json(replayScripts(parseReplayCase(case_json), watch));
+      } catch (e) {
+        return fail(`case_json is not valid: ${(e as Error).message}`);
+      }
+    },
+  );
+
+  server.registerTool(
+    "prove_fix",
+    {
+      title: "Before and after: did the fix work?",
+      description:
+        "Compares a replay with the first run, attack by attack: \"was exploitable, now blocked\" or \"still works\". Also checks that a normal call still does what it did, " +
+        "so a fix that just breaks the remote doesn't pass. Returns a verdict (fixed, still_exploitable, blocked_but_normal_use_changed, incomplete) and a Markdown table for the user.",
+      inputSchema: {
+        case_json: z.string().min(2).max(5_000_000).describe("The same replay_case that was given to replay_attacks"),
+        results_json: z.string().min(2).max(5_000_000).describe("The JSON from collect_luau after the replay"),
+        ignore_keys: z.array(z.string().max(200)).max(50).optional(),
+      },
+      annotations: RO,
+    },
+    async ({ case_json, results_json, ignore_keys }) => {
+      try {
+        return json(proveFix(parseReplayCase(case_json), JSON.parse(results_json), regexes(ignore_keys)));
+      } catch (e) {
+        return fail(`Could not read the input: ${(e as Error).message}`);
+      }
+    },
+  );
+
+  server.registerTool(
+    "secure_remote_template",
+    {
+      title: "Start a new remote from a secure handler",
+      description:
+        "Returns a complete server handler for a common kind of remote, with validation, rate limits and server-side rules already in place. Use it when writing a NEW remote, then fill in the TODOs. Kinds: " +
+        TEMPLATE_KINDS.map((k) => `${k} (${TEMPLATES[k]})`).join(" "),
+      inputSchema: { kind: z.enum(TEMPLATE_KINDS as [string, ...string[]]) },
+      annotations: RO,
+    },
+    async ({ kind }) => json({ kind, ...template(kind), install: MODULE_INSTALL }),
   );
 
   server.registerTool(

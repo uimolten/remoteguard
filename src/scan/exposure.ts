@@ -1,6 +1,6 @@
 import { lex } from "../luau/lex.js";
 import type { Finding, Severity } from "../types.js";
-import { classOf, clientReadable, clip, finish, lineAtIndex, lineText, serviceOf, type ScanResult, type ScriptInput } from "./scripts.js";
+import { classOf, clientOnly, clientReadable, isLibrary, clip, finish, lineAtIndex, lineText, serviceOf, type ScanResult, type ScriptInput } from "./scripts.js";
 
 const SECRET_PATTERNS: [RegExp, string][] = [
   [/https?:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]{20,}/g, "Discord webhook URL"],
@@ -44,6 +44,8 @@ export function scanExposure(scripts: ScriptInput[]): ScanResult {
     }
     // generic: key/token/secret/password variables holding long literals
     for (const m of clean.matchAll(/\b([A-Za-z_]*(?:api_?key|apikey|token|secret|password|passwd|auth|bearer|webhook)[A-Za-z_]*)\s*[=:]\s*(["'])([^"'\n]{16,})\2/gi)) {
+      // asset ids and names are content, not credentials; a real token has digits in it
+      if (/^rbx\w*:\/\//.test(m[3]) || (!/pass/i.test(m[1]) && !/\d/.test(m[3]))) continue;
       if (SECRET_PATTERNS.some(([re]) => new RegExp(re.source).test(m[3]))) continue;
       if (/^(https?:\/\/(?!.*(?:key|token)=))|\s/.test(m[3]) && !/webhook/i.test(m[1])) continue;
       const line = lineAtIndex(src, m.index ?? 0);
@@ -60,7 +62,11 @@ export function scanExposure(scripts: ScriptInput[]): ScanResult {
       const open = (m.index ?? 0) + m[0].length - 1;
       const close = masked.indexOf("}", open);
       const inner = clean.slice(open, close);
-      const ids = inner.match(/\b\d{5,}\b/g) ?? [];
+      // whole words only: `flyMode` and `MobModule` are not moderator lists
+      const words = m[1].match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g) ?? [];
+      if (!words.some((w) => /^(?:admins?|owners?|mods?|moderators?|staff|devs?|developers?|whitelist(?:ed)?|allowlist|vips?)$/i.test(w))) continue;
+      // list entries or [id] = keys, not fields such as `id = 1286467321` (a game pass) or `price = 50000`
+      const ids = inner.match(/(?<![=\w]\s*|\d)\b\d{5,}\b/g) ?? [];
       if (ids.length < 1) continue;
       const line = lineAtIndex(src, m.index ?? 0);
       const checksHere = visible && /\.UserId/.test(clean);
@@ -78,7 +84,7 @@ export function scanExposure(scripts: ScriptInput[]): ScanResult {
       });
     }
     // server logic in a client-visible ModuleScript
-    if (visible && classOf(s) === "ModuleScript") {
+    if (visible && classOf(s) === "ModuleScript" && !clientOnly(s) && !isLibrary(s.path)) {
       const m = SERVER_ONLY.exec(masked);
       if (m) {
         const line = lineAtIndex(src, m.index);

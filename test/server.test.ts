@@ -20,7 +20,8 @@ describe("MCP server", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "audit_datastore", "audit_remote", "audit_scripts", "check_result", "check_run", "discovery_luau", "generate_attacks",
-      "get_security_module", "inventory_luau", "plan_audit", "scan_backdoors", "scan_client_trust", "scan_exposure", "suggest_fix", "write_report", "zero_trust_rules",
+      "get_security_module", "inventory_luau", "plan_audit", "prove_fix", "replay_attacks", "scan_backdoors", "scan_client_trust", "scan_exposure",
+      "secure_remote_template", "suggest_fix", "write_report", "zero_trust_rules",
     ]);
     expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
   });
